@@ -386,7 +386,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.26';
+const APP_BUILD='9.9.27';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -556,14 +556,17 @@ function callStats(s,e){
   const rows=Object.values(by).map(r=>{ const st=(STATE.staff||[]).find(x=>x.id===r.id); if(st) r.name=st.name; r.list.sort((a,b)=>b.t-a.t); r.tot=r.calls+r.later; return r; }).sort((a,b)=>b.tot-a.tot);
   return {rows,calls:rows.reduce((x,r)=>x+r.calls,0),later:rows.reduce((x,r)=>x+r.later,0),amc:rows.reduce((x,r)=>x+r.amc,0)};
 }
+function crDayLine(list){ const m={}; (list||[]).forEach(x=>{ if(x.out==='later') return; const d=new Date(x.t), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); m[k]=(m[k]||0)+1; });
+  const ks=Object.keys(m).sort().reverse(); if(ks.length<2) return ''; return '<div class="item-sub" style="margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--border);line-height:1.7;"><b>Roz ki calls:</b> '+ks.map(k=>esc(fmtDate(k))+' <b>'+m[k]+'</b>').join(' · ')+'</div>'; }
 function callReportHtml(){
   const R=STATE.crPer||'today', [s,e,l]=periodRange(R,STATE.crFrom,STATE.crTo), st=callStats(s,e), open=STATE.crOpen||'';
   const opt=(k,t)=>`<option value="${k}" ${R===k?'selected':''}>${t}</option>`;
   return `<div class="card"><div class="row-between" style="align-items:center;gap:8px;"><div class="item-name">📞 Telecaller Call Report</div><select id="crPer" style="width:auto;padding:5px 8px;font-size:12px;">${opt('today','Aaj')}${opt('yesterday','Kal')}${opt('week','Pichhle 7 din')}${opt('month','Is mahine')}${opt('custom','Date se Date')}</select></div>
     ${R==='custom'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;"><input type="date" id="crFrom" value="${STATE.crFrom||''}"><input type="date" id="crTo" value="${STATE.crTo||''}"></div>`:''}
     <div class="item-sub" style="margin-top:6px;">${esc(l)} · Total <b>${st.calls}</b> call · <b>${st.later}</b> "baad mein" · <b>${st.amc}</b> AMC bani</div>
-    ${st.rows.length?st.rows.map(r=>{ const o=open===(r.id||r.name); return `<div class="row-between" data-act="crtoggle" data-id="${esc(r.id||r.name)}" style="cursor:pointer;padding:6px 0;border-top:1px solid var(--border);"><div class="item-sub" style="margin:0;"><b>${esc(r.name)}</b> ${o?'▾':'▸'}</div><div class="item-sub" style="margin:0;"><b>${r.calls}</b> call · ${r.later} baad mein · ${r.amc} AMC</div></div>`+(o?`<div style="margin:2px 0 6px;padding:6px 10px;background:var(--bg);border-radius:10px;max-height:220px;overflow:auto;">${r.list.length?r.list.map(x=>`<div class="item-sub" style="margin:0;padding:2px 0;">${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.cust)} ${esc(x.mob)} <span class="pill ${x.out==='later'?'pill-amber':'pill-green'}" style="font-size:10px;">${x.out==='later'?'baad mein':'call hui'}</span></div>`).join(''):'<div class="item-sub">Is period mein call nahi.</div>'}</div>`:''); }).join(''):'<div class="item-sub" style="margin-top:8px;">Is period mein kisi telecaller ki call record nahi hui.</div>'}
-    <div class="item-sub" style="opacity:.7;margin-top:6px;">Sheet se import hui purani calls ginti mein nahi aati. Har naya "Call Ho Gayi" / "Baad mein call" ab time ke saath record hota hai.</div></div>`;
+    ${st.rows.length?st.rows.map(r=>{ const o=open===(r.id||r.name); return `<div class="row-between" data-act="crtoggle" data-id="${esc(r.id||r.name)}" style="cursor:pointer;padding:6px 0;border-top:1px solid var(--border);"><div class="item-sub" style="margin:0;"><b>${esc(r.name)}</b> ${o?'▾':'▸'}</div><div class="item-sub" style="margin:0;"><b>${r.calls}</b> call · ${r.later} baad mein · ${r.amc} AMC</div></div>`+(o?`<div style="margin:2px 0 6px;padding:6px 10px;background:var(--bg);border-radius:10px;max-height:220px;overflow:auto;">${crDayLine(r.list)}${r.list.length?r.list.map(x=>`<div class="item-sub" style="margin:0;padding:2px 0;">${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.cust)} ${esc(x.mob)} <span class="pill ${x.out==='later'?'pill-amber':'pill-green'}" style="font-size:10px;">${x.out==='later'?'baad mein':x.out==='sheet'?'sheet remark':'call hui'}</span></div>`).join(''):'<div class="item-sub">Is period mein call nahi.</div>'}</div>`:''); }).join(''):'<div class="item-sub" style="margin-top:8px;">Is period mein kisi telecaller ki call record nahi hui.</div>'}
+    <div class="item-sub" style="opacity:.7;margin-top:6px;">Ginti: app me dabaya "Call Ho Gayi" / "Baad mein call", aur telecaller ki sheet me kisi lead ka remark naya likhna ya badalna (ek lead ek baar me 1 call). Sheet wali ginti us waqt ki hoti hai jab app ne sheet padhi, call ke asli time ki nahi. Purani import hui calls ginti me nahi.</div>
+    <div class="row-between" style="margin-top:8px;align-items:center;gap:8px;"><div class="item-sub" style="margin:0;">${STATE.crSyncAt?'Aakhri sheet sync: '+new Date(STATE.crSyncAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}):'Sheet sync abhi nahi hua'}</div><button class="mini-btn" data-act="crsync">🔄 Sheets abhi sync karein</button></div></div>`;
 }
 const DL_TYPES={'':'Sab kuch',edit:'✏️ Badlav (edit)',add:'➕ Naya jodna',delete:'🗑 Delete',other:'🔑 Login / Import / Export'};
 function dlKey(){ const d=STATE.dl||{}; return (d.range||'today')+'|'+(d.from||'')+'|'+(d.to||''); }
@@ -1758,10 +1761,10 @@ function rowsToLeads(rows, staffId, staffName, importedBy){
     const sr=readSheetRemarks(remarks), preDone=(chkCol>-1 && /^true$/i.test(String(r[chkCol]||'').trim()))||!!sr.amcPay;
     return {id:uid(), purchaseDate:dates[k], customer:g(r,cCust), product:g(r,cProd), address1:g(r,cA1), address2:g(r,cA2), address3:g(r,cA3), area:g(r,cArea), mobile:g(r,cMob).replace(/\s+/g,''), resTel:g(r,cRes), assignedTo:staffId, assignedName:staffName,
       called:preDone, calledAt:preDone?Date.now():null, calledBy:preDone?'(Sheet se import)':'', preDone, remarks, remarkNote:preDone?(sr.amcPay?'Sheet mein '+sr.amcPay.toUpperCase()+' likha hai — AMC ho chuki lagti hai, review karein':'Sheet mein pehle se ✅ tha — pehle se AMC/deal ho chuka lagta hai, review karein'):'', amcPay:sr.amcPay, followUpDate:preDone?'':sr.followUpDate,
-      dismissed:false, convertedJobId:null, importedBy, createdAt:Date.now()};
+      dismissed:false, convertedJobId:null, importedBy, createdAt:Date.now(), rmB:1};
   });
 }
-let leadsUpdated=0;
+let leadsUpdated=0, sheetCallsFound=0, rmBaselined=0;
 function leadKey(l){ const m=(l.mobile||'').replace(/\D/g,'')||(l.resTel||'').replace(/\D/g,''); return l.assignedTo+'|'+(m||('n:'+(l.customer||'').trim().toLowerCase()))+'|'+(l.purchaseDate||''); }
 /* v4.4: jo lead pehle se app mein hai use skip karne ki jagah update karte hain —
    sheet ka TRUE checkbox aur purane call notes purani (v4.3 se pehle import hui) leads mein bhi aa jayenge. */
@@ -1775,7 +1778,10 @@ function dedupeLeads(newLeads){
       if(l.amcPay && !ex.amcPay) ex.amcPay=l.amcPay;
       if(l.srcUrl && !ex.srcUrl) ex.srcUrl=l.srcUrl;
       const cur=ex.remarks||[], add=(l.remarks||[]).filter(r=>!cur.includes(r));
-      if(add.length){ ex.updAt=Date.now(); ex.remarks=cur.concat(add); if(!(l.preDone&&ex.preDone&&ex.calledBy==='(Sheet se import)')) leadsUpdated++; }
+      if(add.length){ ex.updAt=Date.now(); ex.remarks=cur.concat(add); if(!(l.preDone&&ex.preDone&&ex.calledBy==='(Sheet se import)')) leadsUpdated++;
+        /* v9.9.27: sheet me remark badla/naya likha = telecaller ne call ki (ek lead ek sync me max 1 call). Pehli baar dekhi gayi lead (rmB nahi) sirf baseline banti hai. */
+        if(ex.rmB){ ex.callLog=(ex.callLog||[]).concat({t:Date.now(),by:ex.assignedName||'',byId:ex.assignedTo||'',out:'sheet'}); sheetCallsFound++; } }
+      if(!ex.rmB){ ex.rmB=1; ex.updAt=ex.updAt||Date.now(); rmBaselined++; }
       return false;
     }
     have.set(k,l); return true;
@@ -1794,13 +1800,23 @@ async function importLeadsFile(file, staffId){
     showToast(fresh.length+' nayi leads '+staff.name+' ko de di gayin'+(all.length-fresh.length?' ('+(all.length-fresh.length)+' pehle se thi'+(leadsUpdated?', '+leadsUpdated+' update hui':'')+')':''));
   }catch(e){ console.error('leads import',e); showToast('File read nahi ho payi'); }
 }
-let LAST_AUTOPULL=0, AUTOPULLING=false;
+let LAST_AUTOPULL=0, AUTOPULLING=false, LAST_PULLALL=0, PULLALL_BUSY=false;
+/* v9.9.27: Admin/Office laptop par har telecaller ki sheet khud padhti hai (har 10 min), taaki telecaller sheet me kaam kare tab bhi call ginti ho */
+async function autoPullAll(force){
+  const me=STATE.session; if(!me||PULLALL_BUSY||(document.hidden&&!force)) return; if(me.role!=='admin'&&me.role!=='subadmin') return; if(officeMobile()) return;
+  if(STATE.loading||STATE.heavyWait||!Array.isArray(STATE.leads)) return;
+  if(!force&&Date.now()-LAST_PULLALL<600000) return;
+  const tel=(STATE.staff||[]).filter(x=>x.role==='telecaller'&&(x.sheetUrls||[]).length); if(!tel.length){ if(force) showToast('Kisi telecaller ka sheet link set nahi hai'); return; }
+  LAST_PULLALL=Date.now(); PULLALL_BUSY=true; let calls=0, fail=0;
+  try{ for(const t of tel){ try{ const r=await importLeadsFromSheet(t.id,true,true); if(r){ calls+=r.calls||0; fail+=r.failed||0; } }catch(e){ fail++; console.error('pullall',e); } } }catch(e){ console.error(e); }
+  PULLALL_BUSY=false; STATE.crSyncAt=Date.now(); if(force) showToast('🔄 Sheets sync ho gayin'+(calls?': '+calls+' nayi call mili':'')+(fail?' ('+fail+' sheet load nahi hui)':'')); if(STATE.view==='leads') bgRender();
+}
 async function autoPullOwn(){ const me=STATE.session; if(!me||AUTOPULLING||document.hidden) return; if(me.role!=='telecaller'&&me.role!=='subadmin') return; const st=(STATE.staff||[]).find(x=>x.id===me.staffId); if(!st||!(st.sheetUrls||[]).length) return; if(Date.now()-LAST_AUTOPULL<300000) return; LAST_AUTOPULL=Date.now(); AUTOPULLING=true; try{ await importLeadsFromSheet(me.staffId,true); }catch(e){ console.error('autopull',e); } AUTOPULLING=false; }
-async function importLeadsFromSheet(staffId,silent){
+async function importLeadsFromSheet(staffId,silent,quiet){
   const staff=STATE.staff.find(x=>x.id===staffId); const links=(staff&&staff.sheetUrls)||[];
   if(!staff||!links.length){ showToast('Pehle is telecaller ka Google Sheet link set karein'); return; }
   if(!silent) showToast('Sheet(s) se data laaya ja raha hai…');
-  let totalFresh=0, totalAll=0; leadsUpdated=0; const failed=[], empty=[];
+  let totalFresh=0, totalAll=0; leadsUpdated=0; sheetCallsFound=0; rmBaselined=0; const failed=[], empty=[];
   for(const lk of links){
     const nm=lk.label||lk.url.slice(0,30);
     try{
@@ -1813,7 +1829,8 @@ async function importLeadsFromSheet(staffId,silent){
       STATE.leads=(STATE.leads||[]).concat(fresh); totalFresh+=fresh.length; totalAll+=all.length;
     }catch(e){ console.error('sheet fetch',lk,e); failed.push(nm); }
   }
-  if(totalFresh||leadsUpdated) await saveKey(SKEY.LEADS, STATE.leads);
+  if(totalFresh||leadsUpdated||sheetCallsFound||rmBaselined) await saveKey(SKEY.LEADS, STATE.leads);
+  if(quiet){ if(totalFresh||leadsUpdated||sheetCallsFound) bgRender(); return {fresh:totalFresh,calls:sheetCallsFound,failed:failed.length}; }
   render();
   let msg=totalFresh+' nayi leads mil gayin'+(totalAll-totalFresh?' ('+(totalAll-totalFresh)+' pehle se thi'+(leadsUpdated?', '+leadsUpdated+' purani leads update hui':'')+')':'');
   if(failed.length) msg+=' — '+failed.join(', ')+' load nahi hui (link CSV format ka hai? sheet "Publish to web" hai?)';
@@ -3549,6 +3566,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',markSeen);
 setInterval(()=>{ if(STATE.session&&STATE.view==='leads'&&!document.hidden) autoPullOwn(); },60000);
+setInterval(()=>{ autoPullAll(false); },90000);
 setInterval(()=>{ if(!STATE.session||document.hidden) return; markSeen(); if(cutoffPassed(STATE.session.role,STATE.session.at)) autoLogout('Raat ho gayi, isliye logout ho gaya'); else if(Date.now()-lastActiveTs>limitsFor(STATE.session.role).idle) autoLogout('Koi activity nahi hui, isliye logout ho gaya'); },30000);
 /* Refresh par login na maange: session is device ke localStorage mein 30 din tak rehta hai (PIN save nahi hota). Logout dabane par hat jata hai. */
 const SESS_KEY='st_session_v1', SESS_DAYS=30;
@@ -6188,6 +6206,7 @@ function bindShellEvents(){
     else if(act==='dlnone'){ STATE.dl.sel={}; render(); }
     else if(act==='dlrefresh'){ STATE.dlRows=null; STATE.dlKeyLoaded=''; render(); }
     else if(act==='crtoggle'){ STATE.crOpen=(STATE.crOpen===id?'':id); render(); }
+    else if(act==='crsync'){ showToast('Sab telecaller ki sheets padh raha hu…'); await autoPullAll(true); render(); }
     else if(act==='colltoggle'){ const k=el.dataset.k; STATE.coll=STATE.coll||{}; STATE.coll[k]=!STATE.coll[k]; render(); }
     else if(act==='traveltoggle'){ STATE.travelAmtOpen=(STATE.travelAmtOpen===id)?null:id; render(); }
     else if(act==='showvisitlist'){ const k=el.dataset.kind; STATE.dashVisitOpen=(STATE.dashVisitOpen===k)?null:k; render(); }
