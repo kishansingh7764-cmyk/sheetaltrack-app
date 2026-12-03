@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.31">
+<meta name="st-build" content="9.9.32">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -386,7 +386,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.31';
+const APP_BUILD='9.9.32';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1220,6 +1220,15 @@ function custUniqueStats(){
 function dueCountsHtml(){
   const w=getAllDueCustomers(true), t=todayStr(), n=k=>w.filter(c=>remPerPass(c,k)).length, late=w.filter(c=>String(c.dueDate).slice(0,10)<t).length, cell=(v,l,col,k)=>`<div class="stat-card" data-v9="duego" data-k="${k}" style="cursor:pointer;"><div class="stat-num" style="color:${col}">${v}</div><div class="stat-label">${l}</div></div>`;
   return `<div class="stat-grid">${cell(n('today'),'Aaj due','#c0392b','today')}${cell(n('week'),'Is hafte','#a8741a','week')}${cell(n('month'),'Is mahine','var(--teal)','month')}${cell(n('year'),'Is saal','var(--teal)','year')}${cell(n('all'),'Sab saal','var(--ink)','all')}${cell(late,'Late','#c0392b','late')}</div>`; }
+let _hdMemo={t:0,v:null};
+function homeDueRowHtml(){
+  if(!STATE.session||(STATE.session.role!=='admin'&&STATE.session.role!=='subadmin')) return '';
+  const per=STATE.homeDue||'today', now=Date.now(); if(!_hdMemo.v||now-_hdMemo.t>5000){ _hdMemo={t:now,v:getAllDueCustomers(true)}; }
+  const n=_hdMemo.v.filter(c=>remPerPass(c,per)).length, opts=[['today','Aaj'],['week','Is hafte'],['month','Is mahine'],['year','Is saal'],['all','Sab saal']];
+  return `<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;"><div style="flex:1;"><div class="item-sub" style="margin:0;">⏰ Service due</div><div style="font-size:22px;font-weight:800;color:${per==='today'&&n?'#c0392b':'var(--teal)'};">${n}</div></div>
+    <select id="homeDueSel" style="width:auto;flex:none;">${opts.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select>
+    <button class="mini-btn primary" data-v9="duego" data-k="${per}" style="flex:none;">Dekhein ›</button></div>`; }
+document.addEventListener('change',e=>{ const t=e.target; if(t&&t.id==='homeDueSel'){ STATE.homeDue=t.value; render(); } });
 function adminCustDashHtml(){
   if(!STATE.session||(STATE.session.role!=='admin'&&STATE.session.role!=='subadmin')) return '';
   const R=custUniqueStats(), c=(v,l,col)=>`<div class="stat-card"><div class="stat-num" style="color:${col||'var(--ink)'}">${v}</div><div class="stat-label">${l}</div></div>`;
@@ -4146,7 +4155,7 @@ function renderDashboard(){
     ${STATE.session.role==='subadmin'?incCardHtml():''}
     ${attentionHtml(dueSoon)}
     <div class="dash2"><div class="dcol">
-    <div class="section-title">Aaj ka overview</div>${dayBalanceHtml()}${adminCustDashHtml()}${STATE.session.role==='admin'?`<div class="card" data-navto="daylog" style="cursor:pointer;background:var(--sky-pale);"><div class="row-between"><div><div class="item-name">📋 Aaj ka Hisaab</div><div class="item-sub">Kisne kya kiya, kya badla, kya delete hua — time ke saath, wapas karne ke option ke saath ›</div></div></div></div>`:''}${(STATE.session.role==='admin'&&(!(STATE.businessInfo||{}).lastBackupAt||Date.now()-STATE.businessInfo.lastBackupAt>7*864e5))?`<div class="card" data-act="gobackup" style="cursor:pointer;background:#fff4e0;"><div class="item-name" style="color:#8a5a0f;">💾 ${(STATE.businessInfo||{}).lastBackupAt?'Pichla backup '+Math.floor((Date.now()-STATE.businessInfo.lastBackupAt)/864e5)+' din pehle liya tha':'Abhi tak koi backup nahi liya'} — abhi lein ›</div></div>`:''}${(STATE.session.role!=='technician'&&STATE.jobs.some(j=>j.cancelReq&&j.cancelReq.status==='pending'))?`<div class="card" data-navto="jobs" style="cursor:pointer;background:#fdecea;"><div class="item-name" style="color:#a12a20;">❗ ${STATE.jobs.filter(j=>j.cancelReq&&j.cancelReq.status==='pending').length} cancel request office ke intezaar mein ›</div></div>`:''}
+    <div class="section-title">Aaj ka overview</div>${dayBalanceHtml()}${homeDueRowHtml()}${STATE.session.role==='admin'?`<div class="card" data-navto="daylog" style="cursor:pointer;background:var(--sky-pale);"><div class="row-between"><div><div class="item-name">📋 Aaj ka Hisaab</div><div class="item-sub">Kisne kya kiya, kya badla, kya delete hua — time ke saath, wapas karne ke option ke saath ›</div></div></div></div>`:''}${(STATE.session.role==='admin'&&(!(STATE.businessInfo||{}).lastBackupAt||Date.now()-STATE.businessInfo.lastBackupAt>7*864e5))?`<div class="card" data-act="gobackup" style="cursor:pointer;background:#fff4e0;"><div class="item-name" style="color:#8a5a0f;">💾 ${(STATE.businessInfo||{}).lastBackupAt?'Pichla backup '+Math.floor((Date.now()-STATE.businessInfo.lastBackupAt)/864e5)+' din pehle liya tha':'Abhi tak koi backup nahi liya'} — abhi lein ›</div></div>`:''}${(STATE.session.role!=='technician'&&STATE.jobs.some(j=>j.cancelReq&&j.cancelReq.status==='pending'))?`<div class="card" data-navto="jobs" style="cursor:pointer;background:#fdecea;"><div class="item-name" style="color:#a12a20;">❗ ${STATE.jobs.filter(j=>j.cancelReq&&j.cancelReq.status==='pending').length} cancel request office ke intezaar mein ›</div></div>`:''}
     <div class="stat-grid">
       <div class="stat-card" data-navto="customers" style="cursor:pointer;"><div class="stat-num">${STATE.customers.length}</div><div class="stat-label">Total Customers ›</div></div>
       <div class="stat-card" data-navto="reminders" style="cursor:pointer;"><div class="stat-num" style="color:${(dueSoon.length+oneTimeDue.length)?'var(--amber)':'var(--teal-deep)'}">${dueSoon.length+oneTimeDue.length}</div><div class="stat-label">Service Due Soon ›</div></div>
@@ -4325,7 +4334,7 @@ function renderReminders(){
     <div class="row-between sticky-back"><button class="ghost-btn" style="width:auto;padding:8px 14px;margin-top:0;" data-navto="dashboard">‹ Wapas</button></div>
     <div class="section-title">Due Service — Customer Calls</div>
     ${focusBannerHtml('late','soon')}
-    ${remPerCountsHtml()}${remPerSelectHtml()}${STATE.session.role!=='technician'?myDataCardHtml(STATE.session.role==='telecaller'||(STATE.session.role==='subadmin'&&STATE.subLeadMode==='mine')?STATE.session.staffId:'',STATE.session.role==='admin'||STATE.session.role==='subadmin'?'📇 Telecaller data se bane customer':'📇 Mere data se bane customer'):''}
+    ${remPerCountsHtml()}${remPerSelectHtml()}
     <div style="display:flex;gap:6px;margin-bottom:10px;">${tile(n.all,'Kul due','all','var(--teal)')}${tile(n.today,'Aaj call','today','#c0392b')}${tile(n.new,'Call baaki','new','#a8741a')}${tile(n.booked,'Booked','booked','#2e9e6b')}</div>
     ${areaSelectHtml('remAreaSel',STATE.remArea||'',remPool())}
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;">${tabs.map(([k,l])=>`<button class="mini-btn ${f===k?'primary':''}" data-remf="${k}" style="flex:none;white-space:nowrap;">${l} (${n[k]})</button>`).join('')}</div>
