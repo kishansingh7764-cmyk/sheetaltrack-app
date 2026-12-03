@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.27">
+<meta name="st-build" content="9.9.31">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -386,7 +386,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.27';
+const APP_BUILD='9.9.31';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1107,6 +1107,139 @@ async function staffExcel(){
   }
   xlsxSave('staff-'+todayStr()+'.xlsx',sheets);
 }
+/* ===== v9.9.31: Live Dashboard Excel — data sheets + Admin / Technician / Telecaller / Customer dashboard sheets (formulas) ===== */
+function liveXlsxModel(){
+  const S=STATE, ser=s=>{ s=String(s||'').slice(0,10); const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5)+25569:''; };
+  const serMs=t=>t?ser(ymd(new Date(Number(t)))):'';
+  const T=ser(todayStr()), td=new Date(todayStr()+'T12:00:00'), Y=td.getFullYear(), Mo=td.getMonth();
+  const dser=(y,m,d)=>Math.round(Date.UTC(y,m,d)/864e5)+25569;
+  const MS=dser(Y,Mo,1), NM=dser(Y,Mo+1,1), YS=dser(Y,0,1), NY=dser(Y+1,0,1);
+  const staffById=new Map((S.staff||[]).map(x=>[x.id,x])), stName=id=>(staffById.get(id)||{}).name||'';
+  const cust=(S.customers||[]).filter(c=>!c.deleted), jobsAll=(S.jobs||[]).filter(j=>j&&!j.deleted);
+  const idx=amcNameIdx(), dueMap=new Map(); try{ getAllDueCustomers(true).forEach(c=>{ const d=String(c.dueDate).slice(0,10); if(!dueMap.has(c.id)||d<dueMap.get(c.id)) dueMap.set(c.id,d); }); }catch(e){}
+  const repC=new Set(); jobsAll.forEach(j=>{ if(!j.amcVisit&&j.customerId&&(j.visitGap==='repair'||classifyWork(j.title||'')==='repair')) repC.add(j.customerId); });
+  const grpOf=c=>{ if(c.type==='amc') return 'AMC'; if(c.type==='onetime'){ let tw=false; try{ tw=twinsFast(c,idx).length>0; }catch(e){} return tw?'AMC':'Single'; } return ''; };
+  const gAmc=new Map(), gRep=new Map(), keyOf=c=>ph10(c.phone)||ph10(c.phone2)||('id:'+c.id);
+  cust.forEach(c=>{ const k=keyOf(c); if(grpOf(c)==='AMC') gAmc.set(k,true); if(repC.has(c.id)) gRep.set(k,true); });
+  const grpK=c=>{ const g=grpOf(c); if(!g) return ''; return gAmc.get(keyOf(c))?'AMC':'Single'; };
+  const seenK=new Set(), D={};
+  D.Customers=[['ID','Naam','Phone','Phone 2','Type','AMC Status','Area','Address','AC Brand','AC Model','AMC Plan','AMC Amount','AMC Shuru','AMC Khatam','Services Done','Total Services','Last Service','Agli Due Date','Source','Telecaller','Bana (Date)','Repairing','Total Jobs','Jobs Complete','Group (AMC/Single)','Unique (ek customer ek)']];
+  cust.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).forEach(c=>{ const js=jobsAll.filter(j=>j.customerId===c.id), k=ph10(c.phone)||ph10(c.phone2)||('id:'+c.id), u=seenK.has(k)?'Nahi':'Haan'; seenK.add(k);
+    let st=''; if(c.type==='amc'){ const a=amcStatusOf(c); st=a==='active'?'Active':a==='lapsed'?'Lapsed':'Inactive'; }
+    let area=''; try{ area=custAreaOf(c)||c.area||''; }catch(e){ area=c.area||''; }
+    D.Customers.push([c.id,c.name||'',c.phone||'',c.phone2||'',customerTypeLabel(c.type),st,String(area||''),c.address||'',c.brand||'',c.model||'',c.amcName||'',Number(c.amcAmount)||'',ser(c.activationDate),ser(c.expiryDate),c.type==='amc'?(Number(c.servicesDone)||0):'',c.type==='amc'?(Number(c.totalServices)||''):'',ser(c.lastService),ser(dueMap.get(c.id)),c.source||sourceLabel(c.sourceType)||'',c.leadTelecaller||'',serMs(c.createdAt),gRep.get(k)?'Haan':'Nahi',js.length,js.filter(j=>j.status==='done').length,grpK(c),u]); });
+  const lab={done:'Complete',ongoing:'Chal rahi',onhold:'Hold',rejected:'Cancel',pending:'Pending'}, cm=new Map(cust.map(c=>[c.id,c]));
+  D.Jobs=[['Job ID','Customer','Phone','Job','Type','Tarikh','Status','Technician','Amount','Rating','Bani (Date)','Complete (Date)','Complaint']];
+  jobsAll.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).forEach(j=>{ const c=cm.get(j.customerId)||{}, w=classifyWork(j.title||''); D.Jobs.push([j.id,c.name||'',c.phone||'',j.title||'',j.amcVisit?'AMC Visit':w==='repair'?'Repair':w==='renewal'?'Renewal':'Service',ser(j.date),lab[j.status]||j.status||'',stName(j.assignedTo),Number(j.amount)||'',Number(j.rating)||'',serMs(j.createdAt),j.status==='done'?serMs(j.completedAt):'',isComp(j)?'Haan':'Nahi']); });
+  const mk=todayStr().slice(0,7); D.Staff=[['Naam','Role','Phone','Team mein aaya','Attendance (is mahine)','Attendance (kul)']];
+  const staff=(S.staff||[]).filter(x=>x.role!=='admin'); staff.forEach(t=>{ const at=Object.keys((S.attendance||{})[t.id]||{}); D.Staff.push([t.name,roleLabel(t.role),t.phone||'',serMs(t.joinedAt),at.filter(d=>d.startsWith(mk)).length,at.length]); });
+  D.Attendance=[['Staff','Role','Tarikh']]; staff.forEach(t=>Object.keys((S.attendance||{})[t.id]||{}).sort().forEach(d=>D.Attendance.push([t.name,roleLabel(t.role),ser(d)])));
+  D.Leads=[['Telecaller','Customer','Mobile','Area','Call hui','Calls (kul)','Sheet-remark calls','Lead aayi (Date)','Aakhri call (Date)','Customer bana','Bana (Date)','Group (AMC/Single)','Repairing','Follow-up (Date)','Unique (ek customer ek)']];
+  const jm=new Map(jobsAll.map(j=>[j.id,j])), seenL=new Set(); D.Calls=[['Telecaller','Tarikh','Kaise','Customer']];
+  (S.leads||[]).forEach(l=>{ if(l.dismissed) return; const log=l.callLog||[], nm=l.assignedName||stName(l.assignedTo)||'';
+    const real=log.filter(x=>x.out!=='later'), sheetN=log.filter(x=>x.out==='sheet').length; let last=0; log.forEach(x=>{ if(x.t>last) last=x.t; });
+    log.forEach(x=>{ D.Calls.push([x.by||stName(x.byId)||nm,serMs(x.t),x.out==='sheet'?'Sheet remark':x.out==='later'?'Baad mein':'App se call',l.customer||'']); });
+    if(!log.length&&l.called&&l.calledAt&&CALL_SKIP.indexOf(l.calledBy||'')<0){ D.Calls.push([l.calledBy||nm,serMs(l.calledAt),'App se call',l.customer||'']); last=l.calledAt; }
+    const j=jm.get(l.convertedJobId)||{}, cid=j.customerId||l.doneCustId, c=cm.get(cid), conv=!!(l.convertedJobId||l.doneCustId)&&!!c; let g='',rep='',uq='';
+    if(conv){ g=grpK(c); rep=gRep.get(keyOf(c))?'Haan':'Nahi'; const k=ph10(c.phone)||ph10(c.phone2)||('id:'+cid); uq=seenL.has(k)?'Nahi':'Haan'; seenL.add(k); }
+    D.Leads.push([nm,l.customer||'',l.mobile||'',l.area||'',l.called?'Haan':'Nahi',real.length||((l.called&&last)?1:0),sheetN,serMs(l.createdAt),serMs(last),conv?'Haan':'Nahi',conv?serMs(l.convertedAt):'',g,rep,ser(l.followUpDate),uq]); });
+  return {D,T,MS,NM,YS,NY,staff};
+}
+/* mini COUNTIFS/SUMIFS evaluator: formula text aur cached value dono ek hi jagah se */
+function liveXlsxBuild(){
+  const M=liveXlsxModel(), D=M.D, T=M.T, L=['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+  const H={}; Object.keys(D).forEach(k=>{ H[k]=D[k][0]; });
+  const col=(sh,name)=>{ const i=H[sh].indexOf(name); if(i<0) throw new Error('col '+sh+'/'+name); return i; };
+  const eq=s=>({op:'=',v:s,f:'"'+String(s).replace(/"/g,'""')+'"'}), cell=(v,ref)=>({op:'=',v:v,f:ref});
+  const dx={today:{v:T,f:'TODAY()'},tom:{v:T+1,f:'TODAY()+1'},wk:{v:T+7,f:'TODAY()+7'},d30:{v:T+30,f:'TODAY()+30'},d60:{v:T+60,f:'TODAY()+60'},d90:{v:T+90,f:'TODAY()+90'},ms:{v:M.MS,f:'DATE(YEAR(TODAY()),MONTH(TODAY()),1)'},nm:{v:M.NM,f:'EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),1)'},ys:{v:M.YS,f:'DATE(YEAR(TODAY()),1,1)'},ny:{v:M.NY,f:'DATE(YEAR(TODAY())+1,1,1)'}};
+  const ge=d=>({op:'>=',v:d.v,f:d.f}), lt=d=>({op:'<',v:d.v,f:d.f}), le=d=>({op:'<=',v:d.v,f:d.f}), gt=d=>({op:'>',v:d.v,f:d.f}), num0={op:'>',v:0,f:'0'};
+  const test=(x,c)=>{ if(c.op==='=') return typeof c.v==='string'?String(x).toLowerCase()===c.v.toLowerCase():x===c.v; if(typeof x!=='number') return false; return c.op==='>='?x>=c.v:c.op==='<'?x<c.v:c.op==='<='?x<=c.v:x>c.v; };
+  const ff=(sh,cn)=>sh+'!$'+L[col(sh,cn)]+':$'+L[col(sh,cn)];
+  const rowsOf=(sh,conds)=>D[sh].slice(1).filter(r=>conds.every(([cn,c])=>test(r[col(sh,cn)],c)));
+  const cf=c=>c.op==='='?c.f:'"'+c.op+'"&'+c.f, cStr=(sh,conds)=>conds.map(([cn,c])=>ff(sh,cn)+','+cf(c)).join(',');
+  const CNT=(sh,conds)=>({t:'n',f:conds.length?'COUNTIFS('+cStr(sh,conds)+')':'COUNTA('+ff(sh,H[sh][0])+')-1',v:rowsOf(sh,conds).length});
+  const SUM=(sh,sc,conds)=>({t:'n',f:'SUMIFS('+ff(sh,sc)+','+cStr(sh,conds)+')',v:rowsOf(sh,conds).reduce((a,r)=>a+(Number(r[col(sh,sc)])||0),0)});
+  const AVG=(sh,sc,conds)=>{ const rs=rowsOf(sh,conds).map(r=>r[col(sh,sc)]).filter(x=>typeof x==='number'); return {t:'n',f:'IFERROR(AVERAGEIFS('+ff(sh,sc)+','+cStr(sh,conds)+'),0)',v:rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length*100)/100:0,z:'0.0'}; };
+  const dcell=v=>v===''?'':{t:'n',v,z:'dd/mm/yyyy'}, title=t=>[t], blank=[''];
+  const Yes=eq('Haan'), U=['Unique (ek customer ek)',Yes];
+  const sheets=[];
+  /* ---------- Admin / Office ---------- */
+  const A=[title('📊 ADMIN / OFFICE DASHBOARD — Super Air Cool'),['Aaj ki tarikh',{t:'n',f:'TODAY()',v:T,z:'dd/mm/yyyy'}],['Ye sheet formulas se chalti hai: Customers / Jobs / Leads / Calls sheets me data badlo to numbers apne aap badlenge. App se taza data ke liye dobara download karein.'],blank,
+   ['👥 CUSTOMER (ek customer = ek ginti)','Count'],
+   ['Kul customer',CNT('Customers',[U])],['AMC (kabhi bhi AMC hua)',CNT('Customers',[U,['Group (AMC/Single)',eq('AMC')]])],['Single (AMC kabhi nahi, One-time)',CNT('Customers',[U,['Group (AMC/Single)',eq('Single')]])],['Repairing (alag count, Single/AMC dono me ho sakta hai)',CNT('Customers',[U,['Repairing',Yes]])],
+   ['AMC Active',CNT('Customers',[['Type',eq('AMC')],['AMC Status',eq('Active')]])],['AMC Inactive',CNT('Customers',[['Type',eq('AMC')],['AMC Status',eq('Inactive')]])],['AMC Lapsed / Cancel',CNT('Customers',[['Type',eq('AMC')],['AMC Status',eq('Lapsed')]])],['Enquiry',CNT('Customers',[['Type',eq('Enquiry')]])],['Quotation',CNT('Customers',[['Type',eq('Quotation')]])],blank,
+   ['⏰ SERVICE DUE','Count'],['Late (date nikal chuki)',CNT('Customers',[['Agli Due Date',num0],['Agli Due Date',lt(dx.today)]])],['Aaj due',CNT('Customers',[['Agli Due Date',ge(dx.today)],['Agli Due Date',lt(dx.tom)]])],['Is hafte (7 din)',CNT('Customers',[['Agli Due Date',ge(dx.today)],['Agli Due Date',le(dx.wk)]])],['Is mahine',CNT('Customers',[['Agli Due Date',ge(dx.ms)],['Agli Due Date',lt(dx.nm)]])],['Is saal',CNT('Customers',[['Agli Due Date',ge(dx.ys)],['Agli Due Date',lt(dx.ny)]])],['Sab saal (poora)',CNT('Customers',[['Agli Due Date',num0]])],blank,
+   ['🧾 JOBS','Count'],['Kul jobs',CNT('Jobs',[])],['Aaj ki jobs',CNT('Jobs',[['Tarikh',ge(dx.today)],['Tarikh',lt(dx.tom)]])],['Pending',CNT('Jobs',[['Status',eq('Pending')]])],['Chal rahi',CNT('Jobs',[['Status',eq('Chal rahi')]])],['Hold',CNT('Jobs',[['Status',eq('Hold')]])],['Complete',CNT('Jobs',[['Status',eq('Complete')]])],['Cancel',CNT('Jobs',[['Status',eq('Cancel')]])],['Is mahine bani',CNT('Jobs',[['Bani (Date)',ge(dx.ms)],['Bani (Date)',lt(dx.nm)]])],['Is mahine complete',CNT('Jobs',[['Complete (Date)',ge(dx.ms)],['Complete (Date)',lt(dx.nm)]])],['Is mahine ki kamai (complete jobs, Rs)',SUM('Jobs','Amount',[['Complete (Date)',ge(dx.ms)],['Complete (Date)',lt(dx.nm)]])],blank,
+   ['🧑‍🤝‍🧑 TEAM','Count'],['Technician',CNT('Staff',[['Role',eq('Technician')]])],['Telecaller',CNT('Staff',[['Role',eq('Telecaller')]])],['Office (Sub-admin)',CNT('Staff',[['Role',eq('Office')]])],['Aaj attendance lagi',CNT('Attendance',[['Tarikh',ge(dx.today)],['Tarikh',lt(dx.tom)]])],blank,
+   ['📞 TELECALLER / LEADS','Count'],['Kul leads',CNT('Leads',[])],['Call ho chuki',CNT('Leads',[['Call hui',Yes]])],['Call baaki',CNT('Leads',[['Call hui',eq('Nahi')],['Customer bana',eq('Nahi')]])],['Aaj ki calls',CNT('Calls',[['Tarikh',ge(dx.today)],['Tarikh',lt(dx.tom)]])],['Is mahine ki calls',CNT('Calls',[['Tarikh',ge(dx.ms)],['Tarikh',lt(dx.nm)]])],['Leads se bane customer',CNT('Leads',[['Customer bana',Yes],['Unique (ek customer ek)',Yes]])]];
+  sheets.push(['Admin Dashboard',A,[44,16]]);
+  /* ---------- Technician ---------- */
+  const techs=M.staff.filter(s=>s.role==='technician'), TH=['Technician','Pending','Chal rahi','Hold','Complete (kul)','Cancel','Aaj complete','Is mahine complete','Repair jobs complete','Avg rating','Kamai (complete, Rs)','Attendance is mahine'];
+  const TR=[title('🔧 TECHNICIAN DASHBOARD'),['Har technician ka kaam — Jobs sheet se live formulas.'],blank,TH];
+  techs.forEach(t=>{ const n=t.name, ref='$A'+(TR.length+1), tc=[['Technician',cell(n,ref)]];
+    TR.push([n,CNT('Jobs',tc.concat([['Status',eq('Pending')]])),CNT('Jobs',tc.concat([['Status',eq('Chal rahi')]])),CNT('Jobs',tc.concat([['Status',eq('Hold')]])),CNT('Jobs',tc.concat([['Status',eq('Complete')]])),CNT('Jobs',tc.concat([['Status',eq('Cancel')]])),CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.today)],['Complete (Date)',lt(dx.tom)]])),CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.ms)],['Complete (Date)',lt(dx.nm)]])),CNT('Jobs',tc.concat([['Status',eq('Complete')],['Type',eq('Repair')]])),AVG('Jobs','Rating',tc.concat([['Rating',num0]])),SUM('Jobs','Amount',tc.concat([['Status',eq('Complete')]])),CNT('Attendance',[['Staff',cell(n,ref)],['Tarikh',ge(dx.ms)],['Tarikh',lt(dx.nm)]])]); });
+  if(!techs.length) TR.push(['Koi technician nahi']); sheets.push(['Technician Dashboard',TR,[26,10,10,8,14,8,12,16,18,11,18,18]]);
+  /* ---------- Telecaller ---------- */
+  const tels=M.staff.filter(s=>s.role==='telecaller'||D.Leads.some(r=>r[0]===s.name)), CH=['Telecaller','Leads (kul)','Call hui','Call baaki','Aaj calls','Is mahine calls','Sheet-remark calls (mahina)','Customer bane (kul)','AMC','Single','Repairing (alag)','Aaj bane','Is mahine bane','Follow-up due'];
+  const CR=[title('📞 TELECALLER DASHBOARD'),['Customer bane = ek customer ek ginti. Single = AMC kabhi nahi hua. Repairing alag count hai (Single/AMC dono me ho sakta hai).'],blank,CH];
+  tels.forEach(t=>{ const n=t.name, r=CR.length+1, ref='$A'+r, lc=[['Telecaller',cell(n,ref)]], bn=lc.concat([['Customer bana',Yes],U]);
+    CR.push([n,CNT('Leads',lc),CNT('Leads',lc.concat([['Call hui',Yes]])),CNT('Leads',lc.concat([['Call hui',eq('Nahi')],['Customer bana',eq('Nahi')]])),CNT('Calls',[['Telecaller',cell(n,ref)],['Tarikh',ge(dx.today)],['Tarikh',lt(dx.tom)]]),CNT('Calls',[['Telecaller',cell(n,ref)],['Tarikh',ge(dx.ms)],['Tarikh',lt(dx.nm)]]),CNT('Calls',[['Telecaller',cell(n,ref)],['Kaise',eq('Sheet remark')],['Tarikh',ge(dx.ms)],['Tarikh',lt(dx.nm)]]),CNT('Leads',bn),CNT('Leads',bn.concat([['Group (AMC/Single)',eq('AMC')]])),CNT('Leads',bn.concat([['Group (AMC/Single)',eq('Single')]])),CNT('Leads',bn.concat([['Repairing',Yes]])),CNT('Leads',bn.concat([['Bana (Date)',ge(dx.today)],['Bana (Date)',lt(dx.tom)]])),CNT('Leads',bn.concat([['Bana (Date)',ge(dx.ms)],['Bana (Date)',lt(dx.nm)]])),CNT('Leads',lc.concat([['Call hui',eq('Nahi')],['Customer bana',eq('Nahi')],['Follow-up (Date)',num0],['Follow-up (Date)',le(dx.today)]]))]); });
+  if(!tels.length) CR.push(['Koi telecaller nahi']); sheets.push(['Telecaller Dashboard',CR,[24,11,10,10,10,14,22,18,8,8,16,10,14,14]]);
+  /* ---------- Customer ---------- */
+  const byCount=(sh,cn,filter,lim)=>{ const m=new Map(); D[sh].slice(1).filter(filter).forEach(r=>{ const k=String(r[col(sh,cn)]||'').trim(); if(k) m.set(k,(m.get(k)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,lim).map(x=>x[0]); };
+  const uniq=r=>r[col('Customers','Unique (ek customer ek)')]==='Haan';
+  const CU=[title('🛡️ CUSTOMER DASHBOARD'),['Customer ki type, due, area, brand aur mahine-wise naye customer.'],blank,['TYPE','Count'],['Kul (unique)',CNT('Customers',[U])],['AMC (kabhi bhi)',CNT('Customers',[U,['Group (AMC/Single)',eq('AMC')]])],['Single (One-time, AMC kabhi nahi)',CNT('Customers',[U,['Group (AMC/Single)',eq('Single')]])],['Repairing wale (alag)',CNT('Customers',[U,['Repairing',Yes]])],['AMC Active',CNT('Customers',[['Type',eq('AMC')],['AMC Status',eq('Active')]])],['AMC Khatam hone wale 30 din me',CNT('Customers',[['Type',eq('AMC')],['AMC Status',eq('Active')],['AMC Khatam',ge(dx.today)],['AMC Khatam',le(dx.d30)]])],['AMC Khatam 60 din me',CNT('Customers',[['Type',eq('AMC')],['AMC Status',eq('Active')],['AMC Khatam',ge(dx.today)],['AMC Khatam',le(dx.d60)]])],['AMC Khatam 90 din me',CNT('Customers',[['Type',eq('AMC')],['AMC Status',eq('Active')],['AMC Khatam',ge(dx.today)],['AMC Khatam',le(dx.d90)]])],blank,
+   ['AREA-WISE (top 20)','Kul','AMC','Single','Repairing','Service due (is mahine)','Late']];
+  byCount('Customers','Area',uniq,20).forEach(a=>{ const r=CU.length+1, ac=[['Area',cell(a,'$A'+r)],U]; CU.push([a,CNT('Customers',ac),CNT('Customers',ac.concat([['Group (AMC/Single)',eq('AMC')]])),CNT('Customers',ac.concat([['Group (AMC/Single)',eq('Single')]])),CNT('Customers',ac.concat([['Repairing',Yes]])),CNT('Customers',[['Area',cell(a,'$A'+r)],['Agli Due Date',ge(dx.ms)],['Agli Due Date',lt(dx.nm)]]),CNT('Customers',[['Area',cell(a,'$A'+r)],['Agli Due Date',num0],['Agli Due Date',lt(dx.today)]])]); });
+  CU.push(blank,['BRAND-WISE (top 12)','Customer']); byCount('Customers','AC Brand',uniq,12).forEach(b=>{ const r=CU.length+1; CU.push([b,CNT('Customers',[['AC Brand',cell(b,'$A'+r)],U])]); });
+  CU.push(blank,['SOURCE-WISE (top 10)','Customer']); byCount('Customers','Source',uniq,10).forEach(b=>{ const r=CU.length+1; CU.push([b,CNT('Customers',[['Source',cell(b,'$A'+r)],U])]); });
+  CU.push(blank,['MAHINE-WISE NAYE CUSTOMER (pichhle 12 mahine)','Naye customer']);
+  for(let i=11;i>=0;i--){ const d0=Math.round(Date.UTC(new Date(todayStr()+'T12:00:00').getFullYear(),new Date(todayStr()+'T12:00:00').getMonth()-i,1)/864e5)+25569, d1=Math.round(Date.UTC(new Date(todayStr()+'T12:00:00').getFullYear(),new Date(todayStr()+'T12:00:00').getMonth()-i+1,1)/864e5)+25569, r=CU.length+1;
+    CU.push([{t:'n',f:'EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),-'+i+')',v:d0,z:'mmm yyyy'},CNT('Customers',[['Bana (Date)',{op:'>=',v:d0,f:'$A'+r}],['Bana (Date)',{op:'<',v:d1,f:'EDATE($A'+r+',1)'}],U])]); }
+  sheets.push(['Customer Dashboard',CU,[44,10,8,8,10,22,8]]);
+  return {sheets,D};
+}
+function liveDashboardExcel(){
+  if(!STATE.session||(STATE.session.role!=='admin'&&STATE.session.role!=='subadmin')){ showToast('Ye Excel sirf Admin / Office ke liye hai'); return; }
+  if(typeof XLSX==='undefined'){ showToast('Excel library load nahi hui — internet check karein'); return; }
+  let B; try{ B=liveXlsxBuild(); }catch(e){ console.error(e); showToast('⚠️ Excel nahi ban payi: '+e.message); return; }
+  const wb=XLSX.utils.book_new(), dateCols={Customers:['AMC Shuru','AMC Khatam','Last Service','Agli Due Date','Bana (Date)'],Jobs:['Tarikh','Bani (Date)','Complete (Date)'],Staff:['Team mein aaya'],Attendance:['Tarikh'],Leads:['Lead aayi (Date)','Aakhri call (Date)','Bana (Date)','Follow-up (Date)'],Calls:['Tarikh']};
+  B.sheets.forEach(([n,rows,w])=>{ const ws=XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(c=>c===''?null:c))); ws['!cols']=w.map(x=>({wch:x})); XLSX.utils.book_append_sheet(wb,ws,n); });
+  Object.keys(B.D).forEach(n=>{ const rows=B.D[n], dc=(dateCols[n]||[]).map(h=>rows[0].indexOf(h)).filter(i=>i>-1);
+    const aoa=rows.map((r,ri)=>r.map((c,ci)=>(ri>0&&dc.indexOf(ci)>-1&&c!=='')?{t:'n',v:c,z:'dd/mm/yyyy'}:(c===''?null:c))); const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=rows[0].map((h,i)=>({wch:Math.min(40,Math.max(String(h).length+2,...rows.slice(1,150).map(r=>String(r[i]==null?'':r[i]).length+2)))})); ws['!autofilter']={ref:ws['!ref']}; XLSX.utils.book_append_sheet(wb,ws,n); });
+  wb.Workbook={CalcPr:{fullCalcOnLoad:true}};
+  const fname='SheetalTrack-Live-Dashboard-'+todayStr()+'.xlsx'; XLSX.writeFile(wb,fname); try{ auditLog(STATE.session.staffId,STATE.session.name,STATE.session.role,'export','Excel: '+fname); }catch(e){} showToast('📊 Live Dashboard Excel download ho gayi');
+}
+
+/* ===== v9.9.31: in-app dashboards (Admin/Office customer card, Telecaller alag dashboard) ===== */
+function custUniqueStats(){
+  const idx=amcNameIdx(), seen=new Map(), repC=new Set(); (STATE.jobs||[]).forEach(j=>{ if(j&&!j.deleted&&!j.amcVisit&&j.customerId&&(j.visitGap==='repair'||classifyWork(j.title||'')==='repair')) repC.add(j.customerId); });
+  (STATE.customers||[]).filter(c=>!c.deleted&&(c.type==='amc'||c.type==='onetime')).forEach(c=>{ const k=ph10(c.phone)||ph10(c.phone2)||('id:'+c.id); let a=c.type==='amc'; if(!a){ try{ a=twinsFast(c,idx).length>0; }catch(e){} } const g=seen.get(k)||{amc:false,rep:false}; g.amc=g.amc||a; g.rep=g.rep||repC.has(c.id); seen.set(k,g); });
+  const R={total:seen.size,amc:0,single:0,rep:0}; seen.forEach(g=>{ if(g.amc) R.amc++; else R.single++; if(g.rep) R.rep++; }); return R; }
+function dueCountsHtml(){
+  const w=getAllDueCustomers(true), t=todayStr(), n=k=>w.filter(c=>remPerPass(c,k)).length, late=w.filter(c=>String(c.dueDate).slice(0,10)<t).length, cell=(v,l,col,k)=>`<div class="stat-card" data-v9="duego" data-k="${k}" style="cursor:pointer;"><div class="stat-num" style="color:${col}">${v}</div><div class="stat-label">${l}</div></div>`;
+  return `<div class="stat-grid">${cell(n('today'),'Aaj due','#c0392b','today')}${cell(n('week'),'Is hafte','#a8741a','week')}${cell(n('month'),'Is mahine','var(--teal)','month')}${cell(n('year'),'Is saal','var(--teal)','year')}${cell(n('all'),'Sab saal','var(--ink)','all')}${cell(late,'Late','#c0392b','late')}</div>`; }
+function adminCustDashHtml(){
+  if(!STATE.session||(STATE.session.role!=='admin'&&STATE.session.role!=='subadmin')) return '';
+  const R=custUniqueStats(), c=(v,l,col)=>`<div class="stat-card"><div class="stat-num" style="color:${col||'var(--ink)'}">${v}</div><div class="stat-label">${l}</div></div>`;
+  return `<div class="card"><div class="row-between"><div class="item-name" style="font-size:15px;">📊 Customer + Service Due Dashboard</div><button class="mini-btn primary" data-act="livexl" style="flex:none;">📥 Excel (Live Dashboard)</button></div>
+    <div class="item-sub" style="margin:4px 0 6px;">Ek customer = ek ginti (same mobile ke profile ek gine jate hain)</div>
+    <div class="stat-grid">${c(R.total,'Kul customer','var(--teal)')}${c(R.amc,'AMC','var(--green)')}${c(R.single,'Single (One-time)','var(--amber)')}${c(R.rep,'Repairing (alag)','#c0392b')}</div>
+    <div class="item-sub" style="margin:10px 0 4px;font-weight:700;">⏰ Service due kab</div>${dueCountsHtml()}</div>${myDataCardHtml('','📇 Telecaller data se bane customer')}`; }
+function renderTelecallerDash(){
+  const me=STATE.session.staffId, now=new Date(), d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(), find=cs=>cs.rows.find(r=>r.id===me)||{calls:0,later:0,amc:0};
+  const today=find(callStats(d0,d0+864e5)), month=find(callStats(new Date(now.getFullYear(),now.getMonth(),1).getTime(),new Date(now.getFullYear(),now.getMonth()+1,1).getTime()));
+  const mine=(STATE.leads||[]).filter(l=>l.assignedTo===me&&!l.dismissed), t=todayStr(), open=mine.filter(l=>!l.called&&!l.convertedJobId), fu=open.filter(l=>l.followUpDate&&l.followUpDate<=t).length;
+  let sheetToday=0; mine.forEach(l=>(l.callLog||[]).forEach(x=>{ if(x.out==='sheet'&&x.t>=d0&&x.t<d0+864e5) sheetToday++; }));
+  const days=[]; for(let i=0;i<7;i++){ const a=d0-i*864e5, r=find(callStats(a,a+864e5)); days.push([ymd(new Date(a)),r.calls]); }
+  const st=(v,l,col)=>`<div class="stat-card"><div class="stat-num" style="color:${col||'var(--ink)'}">${v}</div><div class="stat-label">${l}</div></div>`, mx=Math.max(1,...days.map(x=>x[1]));
+  return `<div class="section-title">📊 Mera Dashboard</div>
+    <div class="card"><div class="stat-grid">${st(today.calls,'📞 Aaj ki calls','var(--teal)')}${st(month.calls,'Is mahine ki calls')}${st(open.length,'📇 Call baaki',open.length?'#b45309':'')}${st(fu,'⏰ Follow-up due',fu?'#c0392b':'')}</div>
+      <div class="item-sub" style="margin:8px 0 0;">Aaj ki calls me sheet-remark se gini hui: <b>${sheetToday}</b> · Aaj AMC/job bani: <b>${today.amc}</b> · Is mahine: <b>${month.amc}</b></div></div>
+    ${myDataCardHtml(me,'📇 Mere data se bane customer')}
+    <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">Pichhle 7 din ki calls</div>${days.map(([d,n])=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0;"><div class="item-sub" style="margin:0;width:78px;">${esc(fmtDate(d))}</div><div style="flex:1;background:var(--bg);border-radius:6px;height:14px;"><div style="width:${Math.round(n/mx*100)}%;background:var(--teal);height:14px;border-radius:6px;"></div></div><div class="item-name" style="font-size:13px;width:28px;text-align:right;">${n}</div></div>`).join('')}</div>`; }
+
 /* ===== v8.0: Recycle Bin — kab delete hua, kisne, Sab Select, ek saath wapas ===== */
 function fmtDT(t){ return t?new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}):'—'; }
 function binItems(){
@@ -1187,7 +1320,7 @@ function backupCenterHtml(){
       <div class="item-sub" style="margin-top:6px;">💾 Aakhri backup: <b>${last?fmtT(last):'abhi tak nahi liya'}</b></div></div>
     <div class="card"><div class="item-name" style="margin-bottom:6px;">Excel mein saaf-saaf (samajhne ke liye)</div>
       <div class="item-sub" style="margin-bottom:8px;">Har cheez alag column mein, Hindi-English heading ke saath. Customers aur Staff ki alag-alag file.</div>
-      <div class="card-actions"><button class="mini-btn primary" data-act="bkcust">👥 Customers ki Excel</button><button class="mini-btn primary" data-act="bkstaff">🧑‍🔧 Staff ki Excel</button></div>
+      <div class="card-actions"><button class="mini-btn primary" data-act="bkcust">👥 Customers ki Excel</button><button class="mini-btn primary" data-act="bkstaff">🧑‍🔧 Staff ki Excel</button><button class="mini-btn primary" data-act="livexl">📊 Live Dashboard Excel</button></div>
       <div class="item-sub" style="margin-top:8px;">Customers file: Customers sheet + Jobs (customer-wise) sheet. Staff file: Staff, Attendance, Chhutti, Travel (aur chaho toh KYC + Bank).</div></div>
     ${(()=>{ const dg=dupCustomerGroups(); return `<div class="card"><div class="item-name" style="margin-bottom:6px;">🔗 Duplicate Jodo (ek number = ek profile)</div><div class="item-sub" style="margin-bottom:8px;">${dg.length?'<b>'+dg.length+'</b> number par ek se zyada profile hain: '+dg.slice(0,5).map(a=>esc(a[0].name)).join(', ')+(dg.length>5?'…':'')+'. Jodne par jobs, bills aur AMC detail ek profile mein aa jayengi.':'Koi duplicate profile nahi hai. ✅'}</div>${dg.length?'<div class="card-actions"><button class="mini-btn primary" data-act="mergedups">Duplicate Jodo</button></div>':''}</div>`; })()}
     ${(()=>{ const ng=nameMergeGroups(); return `<div class="card"><div class="item-name" style="margin-bottom:6px;">🔗 Naam se Jodo (bina number / alag profile)</div><div class="item-sub" style="margin-bottom:8px;">${ng.length?'<b>'+ng.length+'</b> naam par ek se zyada profile hain (jaise AMC bina number ka + One-time). Preview mein dekhkar tick karke jodein.':'Same naam ke alag-alag profile nahi mile. ✅'}</div>${ng.length?'<div class="card-actions"><button class="mini-btn primary" data-act="namemerge">Preview dekhein</button></div>':''}</div>`; })()}
@@ -1269,13 +1402,13 @@ function amcSchedule(c){ const g=amcGapDays(c); if(!g) return null; const n=Numb
 function amcNextDue(c){ const s=amcSchedule(c); if(!s) return ''; const done=Number(c.servicesDone)||0; return done<s.length?s[done].due:''; }
 function amcGapLabel(c){ const g=amcGapDays(c); if(!g) return ''; const m=g/30.4375; return m>=1.5?'har ~'+(Math.round(m*2)/2)+' mahine me 1 service':'har ~'+Math.round(g)+' din me 1 service'; }
 function amcSchedPreviewHtml(c){ const s=amcSchedule(c); if(!s) return '<div class="item-sub">Activation / Expiry date aur Total Services bharein — service ka schedule yahan dikhega.</div>'; return `<div class="item-sub" style="margin-bottom:4px;">📅 ${esc(amcGapLabel(c))}</div>`+s.map(x=>`<div class="item-sub" style="margin:0;">Service ${x.k}: <b>${fmtDate(x.due)}</b></div>`).join(''); }
-function getAllDueCustomers(){
+function getAllDueCustomers(wide){ const H15=wide?1e9:15, H90=wide?1e9:90;
   const lastDone=new Map(); (STATE.jobs||[]).forEach(j=>{ if(j.status!=='done'||!j.customerId) return; const d=j.completedAt?ymd(new Date(j.completedAt)):j.date; if(d&&(!lastDone.get(j.customerId)||d>lastDone.get(j.customerId))) lastDone.set(j.customerId,d); });
   const amcDue=[];
   STATE.customers.forEach(c=>{ if(c.type!=='amc') return; if(c.cancelInfo&&c.amcStatus==='lapsed') return;
-    const ren=(c.expiryDate&&daysUntil(c.expiryDate)<=90)?c.expiryDate:'';
+    const ren=(c.expiryDate&&daysUntil(c.expiryDate)<=H90)?c.expiryDate:'';
     let svc=''; const tot=Number(c.totalServices)||0;
-    if(amcStatusOf(c)==='active'&&tot>0&&(Number(c.servicesDone)||0)<tot){ const ns=amcNextDue(c); if(ns){ if(daysUntil(ns)<=15) svc=ns; } else { const last=[c.lastService,lastDone.get(c.id),c.activationDate].filter(Boolean).sort().pop(); if(last){ const d=addMonths(last,Number(c.intervalMonths)||3); if(daysUntil(d)<=15) svc=d; } } }
+    if(amcStatusOf(c)==='active'&&tot>0&&(Number(c.servicesDone)||0)<tot){ const ns=amcNextDue(c); if(ns){ if(daysUntil(ns)<=H15) svc=ns; } else { const last=[c.lastService,lastDone.get(c.id),c.activationDate].filter(Boolean).sort().pop(); if(last){ const d=addMonths(last,Number(c.intervalMonths)||3); if(daysUntil(d)<=H15) svc=d; } } }
     if(!ren&&!svc) return;
     if(ren&&svc){ const dd=ren<svc?ren:svc; amcDue.push({...c,dueDate:dd,dueLabel:'AMC Service + Renewal',dueMsg:'AMC service / renewal ('+(c.amcName||'AC Service')+')'}); }
     else if(svc) amcDue.push({...c,dueDate:svc,dueLabel:'AMC Service ('+((Number(c.servicesDone)||0)+1)+'/'+tot+')',dueMsg:'AMC service '+((Number(c.servicesDone)||0)+1)+'/'+tot});
@@ -1284,7 +1417,7 @@ function getAllDueCustomers(){
       const jd=lastDone.get(c.id);
       const last=[c.lastService,jd].filter(Boolean).sort().pop(), iv=Number(c.intervalMonths)||3;
       return last?{...c, lastService:last, intervalMonths:iv, dueDate:addMonths(last,iv), dueLabel:'Service Due', dueMsg:'AC Service'}:null; })
-    .filter(c=>c && daysUntil(c.dueDate)<=15);
+    .filter(c=>c && daysUntil(c.dueDate)<=H15);
   return [...amcDue, ...oneTimeDue].sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
 }
 async function sendAmcReminders(){
@@ -3594,7 +3727,7 @@ function restoreSession(){
 }
 /* Mobile Back button: app ke andar wapas jaye (modal band -> profile se list -> home). Home par 2 baar back dabane par hi app band hoga. */
 let navReady=false, navListening=false, exitArmed=false;
-function homeViewFor(role){ if((role==='subadmin'||role==='telecaller')&&!isRegDev()) return 'mhome'; return role==='telecaller'?'leads':role==='technician'?'techhome':'dashboard'; }
+function homeViewFor(role){ if((role==='subadmin'||role==='telecaller')&&!isRegDev()) return 'mhome'; return role==='telecaller'?'tdash':role==='technician'?'techhome':'dashboard'; }
 function syncNavHistory(){
   if(navReady||!STATE.session) return;
   navReady=true;
@@ -3858,7 +3991,7 @@ function navItemsFor(role){
   if(officeMobile()) return [{v:'mhome',ic:'🏠',label:'Home'},{v:'mattend',ic:'📅',label:'Attend.'},{v:'mprofile',ic:'👤',label:'Profile'}];
   if(role==='admin') return [{v:'dashboard',ic:'🏠',label:'Home'},{v:'customers',ic:'🛡️',label:'AMC'},{v:'jobs',ic:'🧾',label:'Jobs'},{v:'money',ic:'💰',label:'Kamai'},{v:'stock',ic:'📦',label:'Stock'},{v:'leads',ic:'📇',label:'Leads'},{v:'staff',ic:'🧑‍🔧',label:'Team'},{v:'map',ic:'📍',label:'Map'},{v:'settings',ic:'⚙️',label:'Settings'}];
   if(role==='subadmin') return [{v:'dashboard',ic:'🏠',label:'Home'},{v:'customers',ic:'🛡️',label:'AMC'},{v:'jobs',ic:'🧾',label:'Jobs'},{v:'stock',ic:'📦',label:'Stock'},{v:'leads',ic:'📇',label:'Leads'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'map',ic:'📍',label:'Map'},{v:'settings',ic:'⚙️',label:'Settings'}];
-  if(role==='telecaller') return [{v:'leads',ic:'📇',label:'Leads'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'settings',ic:'⚙️',label:'Profile'}];
+  if(role==='telecaller') return [{v:'tdash',ic:'📊',label:'Dashboard'},{v:'leads',ic:'📇',label:'Leads'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'settings',ic:'⚙️',label:'Profile'}];
   return [{v:'techhome',ic:'🏠',label:'Home'},{v:'myjobs',ic:'🛠️',label:'My Jobs'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'settings',ic:'⚙️',label:'Profile'}];
 }
 function roleLabel(r){ return r==='admin'?'Admin':r==='subadmin'?'Office':r==='telecaller'?'Telecaller':'Technician'; }
@@ -3877,6 +4010,7 @@ function renderShell(){
   else if(STATE.view==='daylog') body=renderDayLog();
   else if(STATE.view==='help') body=helpHtml();
   else if(STATE.view==='refer') body=referHtml();
+  else if(STATE.view==='tdash') body=STATE.session.role==='telecaller'?renderTelecallerDash():renderDashboard();
   else if(STATE.view==='customerProfile') body=renderCustomerProfile();
   else if(STATE.view==='jobs') body=renderJobs();
   else if(STATE.view==='money') body=renderMoney();
@@ -3889,7 +4023,7 @@ function renderShell(){
   else if(STATE.view==='location'||STATE.view==='techhome') body=renderTechHome();
   else if(STATE.view==='attendance') body = (STATE.session.role==='technician'||STATE.session.role==='telecaller') ? renderMyAttendance() : renderAdminAttendance();
   else if(STATE.view==='settings') body=STATE.session.role==='technician'?renderTechProfile():STATE.session.role==='telecaller'?renderTelecallerProfile():renderSettings();
-  if(STATE.view==='techhome'||STATE.view==='location'||STATE.view==='mhome'||STATE.view==='dashboard'||(STATE.view==='leads'&&STATE.session.role==='telecaller')) body=referCardHtml()+body;
+  if(STATE.view==='techhome'||STATE.view==='location'||STATE.view==='mhome'||STATE.view==='dashboard'||(STATE.view==='tdash'&&STATE.session.role==='telecaller')||(STATE.view==='leads'&&STATE.session.role==='telecaller')) body=referCardHtml()+body;
   return `
   <div class="topbar"><div class="brand"><div class="brand-mark" style="width:30px;height:30px;font-size:15px;">❄️</div><div class="brand-text"><div class="name">SheetalTrack</div><div class="who">${esc(STATE.session.name)} · ${roleLabel(STATE.session.role)} · <span id="syncBadge">${PENDING>0?'⏳ Sync ho raha hai':'✅ Saved'}</span></div></div></div>${((STATE.session.role==='admin'||STATE.session.role==='subadmin')&&!officeMobile())?`<button class="mini-btn" id="globalSearchBtn" style="margin-right:8px;padding:8px 11px;flex:none;">🔍</button>`:''}${bellHtml()}${langBtnHtml()}${themeBtnHtml()}<button class="mini-btn" data-v9="refer" title="Refer karo, kamao" style="margin-right:5px;padding:8px 8px;flex:none;">🎁</button><button class="mini-btn" data-v9="help" title="Help" style="margin-right:5px;padding:8px 8px;flex:none;">❓</button><button class="logout-btn" id="logoutBtn">Logout</button></div>
   <div class="content">${body}</div>
@@ -4012,7 +4146,7 @@ function renderDashboard(){
     ${STATE.session.role==='subadmin'?incCardHtml():''}
     ${attentionHtml(dueSoon)}
     <div class="dash2"><div class="dcol">
-    <div class="section-title">Aaj ka overview</div>${dayBalanceHtml()}${STATE.session.role==='admin'?`<div class="card" data-navto="daylog" style="cursor:pointer;background:var(--sky-pale);"><div class="row-between"><div><div class="item-name">📋 Aaj ka Hisaab</div><div class="item-sub">Kisne kya kiya, kya badla, kya delete hua — time ke saath, wapas karne ke option ke saath ›</div></div></div></div>`:''}${(STATE.session.role==='admin'&&(!(STATE.businessInfo||{}).lastBackupAt||Date.now()-STATE.businessInfo.lastBackupAt>7*864e5))?`<div class="card" data-act="gobackup" style="cursor:pointer;background:#fff4e0;"><div class="item-name" style="color:#8a5a0f;">💾 ${(STATE.businessInfo||{}).lastBackupAt?'Pichla backup '+Math.floor((Date.now()-STATE.businessInfo.lastBackupAt)/864e5)+' din pehle liya tha':'Abhi tak koi backup nahi liya'} — abhi lein ›</div></div>`:''}${(STATE.session.role!=='technician'&&STATE.jobs.some(j=>j.cancelReq&&j.cancelReq.status==='pending'))?`<div class="card" data-navto="jobs" style="cursor:pointer;background:#fdecea;"><div class="item-name" style="color:#a12a20;">❗ ${STATE.jobs.filter(j=>j.cancelReq&&j.cancelReq.status==='pending').length} cancel request office ke intezaar mein ›</div></div>`:''}
+    <div class="section-title">Aaj ka overview</div>${dayBalanceHtml()}${adminCustDashHtml()}${STATE.session.role==='admin'?`<div class="card" data-navto="daylog" style="cursor:pointer;background:var(--sky-pale);"><div class="row-between"><div><div class="item-name">📋 Aaj ka Hisaab</div><div class="item-sub">Kisne kya kiya, kya badla, kya delete hua — time ke saath, wapas karne ke option ke saath ›</div></div></div></div>`:''}${(STATE.session.role==='admin'&&(!(STATE.businessInfo||{}).lastBackupAt||Date.now()-STATE.businessInfo.lastBackupAt>7*864e5))?`<div class="card" data-act="gobackup" style="cursor:pointer;background:#fff4e0;"><div class="item-name" style="color:#8a5a0f;">💾 ${(STATE.businessInfo||{}).lastBackupAt?'Pichla backup '+Math.floor((Date.now()-STATE.businessInfo.lastBackupAt)/864e5)+' din pehle liya tha':'Abhi tak koi backup nahi liya'} — abhi lein ›</div></div>`:''}${(STATE.session.role!=='technician'&&STATE.jobs.some(j=>j.cancelReq&&j.cancelReq.status==='pending'))?`<div class="card" data-navto="jobs" style="cursor:pointer;background:#fdecea;"><div class="item-name" style="color:#a12a20;">❗ ${STATE.jobs.filter(j=>j.cancelReq&&j.cancelReq.status==='pending').length} cancel request office ke intezaar mein ›</div></div>`:''}
     <div class="stat-grid">
       <div class="stat-card" data-navto="customers" style="cursor:pointer;"><div class="stat-num">${STATE.customers.length}</div><div class="stat-label">Total Customers ›</div></div>
       <div class="stat-card" data-navto="reminders" style="cursor:pointer;"><div class="stat-num" style="color:${(dueSoon.length+oneTimeDue.length)?'var(--amber)':'var(--teal-deep)'}">${dueSoon.length+oneTimeDue.length}</div><div class="stat-label">Service Due Soon ›</div></div>
@@ -4113,10 +4247,43 @@ const REM_OUT={booked:['✅','Service book ho gayi','pill-green'],later:['⏰','
 function remLast(c){ const l=c.remLog||[], x=l[l.length-1]; if(x&&x.due===c.dueDate) return x; for(let i=l.length-1;i>=0;i--){ const y=l[i]; if(y.sheet&&(y.svcRef||'')===(c.lastService||'')) return y; } return null; }
 function remState(c){ const x=remLast(c); return x?x.out:'new'; }
 function remToday(c){ const x=remLast(c); return !!(x&&(x.out==='later'||x.out==='noans')&&x.next&&x.next<=todayStr()); }
+/* v9.9.28: Service Due period filter (Aaj / Hafta / Mahina / Saal / Sab saal) */
+const REM_PER=[['','Abhi ke due (15 din + late)'],['today','Aaj due'],['week','Is hafte (7 din)'],['month','Is mahine'],['year','Is saal'],['all','Sab saal (poora)']];
+function remPerPass(c,per){ if(!per) return true; const d=String(c.dueDate||'').slice(0,10), t=todayStr(); if(!d) return false;
+  if(per==='today') return d===t; if(per==='week') return d>=t&&d<=ymd(new Date(new Date(t+'T12:00:00').getTime()+7*864e5)); if(per==='month') return d.slice(0,7)===t.slice(0,7); if(per==='year') return d.slice(0,4)===t.slice(0,4); return true; }
+function remPool(){ const per=STATE.remPer||''; return getAllDueCustomers(!!per).filter(c=>remPerPass(c,per)); }
+function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)), per=STATE.remPer||'';
+  const t=todayStr(), late=w.filter(c=>String(c.dueDate).slice(0,10)<t).length;
+  const cell=(k,l,n,col)=>`<div data-remper="${k}" style="cursor:pointer;flex:1;min-width:60px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 4px;text-align:center;${per===k?'outline:2px solid var(--teal);':''}"><div style="font-size:18px;font-weight:700;color:${col};">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`;
+  return `<div class="card" style="padding:10px;"><div class="item-name" style="font-size:14px;margin-bottom:6px;">📊 Service Due Dashboard</div>
+    <div style="display:flex;gap:6px;overflow-x:auto;">${cell('today','Aaj',w.filter(c=>remPerPass(c,'today')).length,'#c0392b')}${cell('week','Hafta',w.filter(c=>remPerPass(c,'week')).length,'#a8741a')}${cell('month','Mahina',w.filter(c=>remPerPass(c,'month')).length,'var(--teal)')}${cell('year','Saal',w.filter(c=>remPerPass(c,'year')).length,'var(--teal)')}${cell('all','Sab saal',w.length,'var(--ink)')}</div>
+    <div class="item-sub" style="margin:6px 0 0;">⏰ Late (due date nikal chuki): <b style="color:#c0392b;">${late}</b></div></div>`; }
+function remPerSelectHtml(){ const per=STATE.remPer||''; return `<div class="field" style="margin:0 0 10px;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>`; }
+/* v9.9.28: Mere data se bane customer — AMC / Single (One-time) / Repairing */
+function myDataStats(staffId){
+  const L=(STATE.leads||[]).filter(l=>(l.convertedJobId||l.doneCustId)&&(!staffId||l.assignedTo===staffId)), cm=new Map((STATE.customers||[]).map(c=>[c.id,c])), jm=new Map((STATE.jobs||[]).map(j=>[j.id,j]));
+  const repC=new Set(); (STATE.jobs||[]).forEach(j=>{ if(j&&!j.deleted&&!j.amcVisit&&j.customerId&&(j.visitGap==='repair'||classifyWork(j.title||'')==='repair')) repC.add(j.customerId); });
+  const t=todayStr(), mk=t.slice(0,7), seen=new Set(), idx=amcNameIdx(), R={total:0,amc:0,single:0,rep:0,repSingle:0,mTotal:0,dTotal:0};
+  /* v9.9.30: ek customer = ek ginti (same mobile ke 2 profile hon to bhi ek hi gine jate hain; koi bhi AMC ho to AMC) */
+  const G=new Map();
+  L.forEach(l=>{ const j=jm.get(l.convertedJobId)||{}, cid=j.customerId||l.doneCustId, c=cm.get(cid); if(!c||c.deleted) return;
+    const key=ph10(c.phone)||ph10(c.phone2)||('id:'+cid); let isAmc=c.type==='amc'; if(!isAmc&&c.type==='onetime'){ try{ isAmc=twinsFast(c,idx).length>0; }catch(e){} }
+    const d=l.convertedAt?ymd(new Date(l.convertedAt)):'', g=G.get(key)||{amc:false,rep:false,d:''};
+    g.amc=g.amc||isAmc; g.rep=g.rep||repC.has(cid); if(d&&(!g.d||d<g.d)) g.d=d; G.set(key,g); });
+  G.forEach(g=>{ R.total++; if(g.amc) R.amc++; else R.single++; if(g.rep){ R.rep++; if(!g.amc) R.repSingle++; } if(g.d.slice(0,7)===mk) R.mTotal++; if(g.d===t) R.dTotal++; });
+  return R; }
+function myDataCardHtml(staffId,title){
+  const R=myDataStats(staffId), c=(v,l,col)=>`<div class="stat-card"><div class="stat-num" style="color:${col||'var(--ink)'}">${v}</div><div class="stat-label">${l}</div></div>`;
+  let who=''; if(!staffId){ const rows=(STATE.staff||[]).filter(x=>x.role==='telecaller'||x.role==='subadmin').map(x=>({n:x.name,r:myDataStats(x.id)})).filter(x=>x.r.total).sort((a,b)=>b.r.total-a.r.total);
+    if(rows.length) who=`<details style="margin-top:8px;"><summary class="item-sub" style="cursor:pointer;margin:0;">Telecaller-wise</summary><table style="width:100%;font-size:12.5px;margin-top:6px;border-collapse:collapse;"><tr style="color:var(--muted);"><td></td><td style="text-align:right;">Kul</td><td style="text-align:right;">AMC</td><td style="text-align:right;">Single</td><td style="text-align:right;">Repair</td></tr>${rows.map(x=>`<tr style="border-top:1px solid var(--border);"><td style="padding:5px 0;">${esc(x.n)}</td><td style="text-align:right;"><b>${x.r.total}</b></td><td style="text-align:right;">${x.r.amc}</td><td style="text-align:right;">${x.r.single}</td><td style="text-align:right;">${x.r.rep}</td></tr>`).join('')}</table></details>`; }
+  return `<div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">${title||'📇 Mere data se bane customer'}</div>
+    <div class="stat-grid">${c(R.total,'Kul customer','var(--teal)')}${c(R.amc,'AMC','var(--green)')}${c(R.single,'Single (One-time)','var(--amber)')}${c(R.rep,'Repairing (alag)','#c0392b')}</div>
+    <div class="item-sub" style="margin:6px 0 0;">Jisko AMC kabhi nahi hua wo <b>Single</b> me ginta hai, uski repairing bhi Single me hi hai. Repairing ka count alag se dikhta hai (Single ke andar wali: <b>${R.repSingle}</b>), isliye Kul = AMC + Single.</div>
+    <div class="item-sub" style="margin:6px 0 0;">Aaj bane: <b>${R.dTotal}</b> · Is mahine bane: <b>${R.mTotal}</b></div>${who}</div>`; }
 function remVisible(){
   const f=STATE.remFilter||'all';
   const flt=c=>{ const s=remState(c); if(f==='today') return remToday(c); if(f==='new') return s==='new'; if(f==='followup') return s==='later'||s==='noans'; if(f==='booked') return s==='booked'; if(f==='closed') return s==='notint'||s==='done'||s==='wrong'; if(focusIs('late')&&!(daysUntil(dueOfC(c))<0)) return false; if(focusIs('soon')&&daysUntil(dueOfC(c))<0) return false; return true; };
-  return getAllDueCustomers().filter(c=>areaMatch(c,STATE.remArea)).filter(flt).sort((a,b)=>(remToday(b)?1:0)-(remToday(a)?1:0)||new Date(a.dueDate)-new Date(b.dueDate));
+  return remPool().filter(c=>areaMatch(c,STATE.remArea)).filter(flt).sort((a,b)=>(remToday(b)?1:0)-(remToday(a)?1:0)||new Date(a.dueDate)-new Date(b.dueDate));
 }
 async function saveRemark(id,due,o){
   if(!isMoneyRole()){ showToast('Ye sirf Admin / Office ke liye hai'); return false; }
@@ -4140,7 +4307,7 @@ async function remSendEmails(){
   showToast(ok+' email gayi'+(bad?', '+bad+' fail':''));
 }
 function renderReminders(){
-  const all=getAllDueCustomers().filter(c=>areaMatch(c,STATE.remArea)), f=STATE.remFilter||'all', list=remVisible(), sel=STATE.remSel||{}, chosen=list.filter(c=>sel[c.id]);
+  const all=remPool().filter(c=>areaMatch(c,STATE.remArea)), f=STATE.remFilter||'all', list=remVisible(), sel=STATE.remSel||{}, chosen=list.filter(c=>sel[c.id]);
   const nE=chosen.filter(c=>c.email).length, nW=chosen.filter(c=>waNum(c.phone)).length;
   const n={all:all.length,today:all.filter(remToday).length,new:all.filter(c=>remState(c)==='new').length,followup:all.filter(c=>{ const s=remState(c); return s==='later'||s==='noans'; }).length,booked:all.filter(c=>remState(c)==='booked').length,closed:all.filter(c=>['notint','done','wrong'].indexOf(remState(c))>-1).length};
   const tile=(v,l,k,col)=>`<div data-remf="${k}" style="cursor:pointer;flex:1;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;${f===k?'outline:2px solid var(--teal);':''}"><div style="font-size:20px;font-weight:700;color:${col};">${v}</div><div style="font-size:11px;color:var(--muted);">${l}</div></div>`;
@@ -4158,8 +4325,9 @@ function renderReminders(){
     <div class="row-between sticky-back"><button class="ghost-btn" style="width:auto;padding:8px 14px;margin-top:0;" data-navto="dashboard">‹ Wapas</button></div>
     <div class="section-title">Due Service — Customer Calls</div>
     ${focusBannerHtml('late','soon')}
+    ${remPerCountsHtml()}${remPerSelectHtml()}${STATE.session.role!=='technician'?myDataCardHtml(STATE.session.role==='telecaller'||(STATE.session.role==='subadmin'&&STATE.subLeadMode==='mine')?STATE.session.staffId:'',STATE.session.role==='admin'||STATE.session.role==='subadmin'?'📇 Telecaller data se bane customer':'📇 Mere data se bane customer'):''}
     <div style="display:flex;gap:6px;margin-bottom:10px;">${tile(n.all,'Kul due','all','var(--teal)')}${tile(n.today,'Aaj call','today','#c0392b')}${tile(n.new,'Call baaki','new','#a8741a')}${tile(n.booked,'Booked','booked','#2e9e6b')}</div>
-    ${areaSelectHtml('remAreaSel',STATE.remArea||'',getAllDueCustomers())}
+    ${areaSelectHtml('remAreaSel',STATE.remArea||'',remPool())}
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;">${tabs.map(([k,l])=>`<button class="mini-btn ${f===k?'primary':''}" data-remf="${k}" style="flex:none;white-space:nowrap;">${l} (${n[k]})</button>`).join('')}</div>
     <div class="card"><div class="row-between"><div class="item-name">📣 Bulk Message (Email / WhatsApp)</div><button class="mini-btn" data-act="rembulk" style="flex:none;">${STATE.remBulkOpen?'Band karein':'Kholein'}</button></div>
       <div style="${STATE.remBulkOpen?'':'display:none;'}margin-top:8px;"><div class="field"><label>Message ({naam} {due} {date} {phone} {business} apne aap bhar jate hain)</label><textarea id="f_remTpl" rows="4">${esc(STATE.remTpl||DEFAULT_REM_TPL)}</textarea></div>
@@ -4407,6 +4575,7 @@ function renderTelecallerProfile(){
   return `${profilePhotoCardHtml(s.id)}
     <div class="card" style="text-align:center;padding:22px 16px;"><div class="item-name" style="font-size:19px;">${esc(s.name)}</div><div class="item-sub">Telecaller</div></div>
     <div class="stat-grid"><div class="stat-card"><div class="stat-num">${mine.filter(l=>!l.called).length}</div><div class="stat-label">Leads baaki</div></div><div class="stat-card"><div class="stat-num" style="color:var(--green);">${mDone.length}</div><div class="stat-label">Is mahine call ki</div></div><div class="stat-card"><div class="stat-num">${mJob.length}</div><div class="stat-label">Job bani</div></div></div>
+    ${myDataCardHtml(s.id)}
     ${kycCardHtml(s.id)}
     ${auditHtml(s.id)}`;
 }
@@ -6043,6 +6212,7 @@ function bindShellEvents(){
   document.querySelectorAll('[data-lightbox]').forEach(el=>el.onclick=()=>{ STATE.lightboxSrc=el.dataset.lightbox; render(); });
   document.querySelectorAll('[data-video]').forEach(el=>el.onclick=()=>openVideo(el.dataset.video,el.dataset.vjob));
   document.querySelectorAll('[data-settab]').forEach(el=>el.onclick=()=>{ STATE.setTab=el.dataset.settab; render(); });
+  { const ps=document.getElementById('remPerSel'); if(ps) ps.onchange=()=>{ STATE.remPer=ps.value; STATE.remShown=50; render(); }; document.querySelectorAll('[data-remper]').forEach(el=>el.onclick=()=>{ STATE.remPer=(STATE.remPer===el.dataset.remper?'':el.dataset.remper); STATE.remShown=50; render(); }); }
   document.querySelectorAll('[data-remf]').forEach(el=>el.onclick=()=>{ STATE.remFilter=el.dataset.remf; STATE.remShown=50; render(); });
   document.querySelectorAll('[data-remsel]').forEach(el=>el.onchange=()=>{ STATE.remSel=STATE.remSel||{}; STATE.remSel[el.dataset.remsel]=el.checked; render(); });
   document.querySelectorAll('[data-remwa]').forEach(el=>el.onclick=()=>{ const c=getAllDueCustomers().find(x=>x.id===el.dataset.remwa); if(c) remWaOpen(c); });
@@ -6179,6 +6349,7 @@ function bindShellEvents(){
     else if(act==='cancelok'){ const j=STATE.jobs.find(x=>x.id===id); if(j&&STATE.session.role!=='technician'&&confirm('Cancel request approve karein? Job Rejected ho jayegi.')){ j.status='rejected'; j.closedAt=Date.now(); { const rs=String((j.cancelReq||{}).reason||''); j.cancelWhy={code:rs.split(' — ')[0].trim(),note:rs.split(' — ').slice(1).join(' — '),by:(j.cancelReq||{}).by||'',at:Date.now(),kind:'techreq'}; } j.cancelReq=Object.assign({},j.cancelReq,{status:'approved',by2:STATE.session.name}); j.history=(j.history||[]).concat({s:'rejected',t:Date.now(),by:STATE.session.name,why:'cancel request approved'}); await saveKey(SKEY.JOBS,STATE.jobs); render(); } }
     else if(act==='canceldismiss'){ const j=STATE.jobs.find(x=>x.id===id); if(j&&STATE.session.role!=='technician'){ j.cancelReq=Object.assign({},j.cancelReq,{status:'dismissed',by2:STATE.session.name}); await saveKey(SKEY.JOBS,STATE.jobs); render(); } }
     else if(act==='bkcust'){ customersExcel(); }
+    else if(act==='livexl'){ liveDashboardExcel(); }
     else if(act==='bkstaff'){ await staffExcel(); }
     else if(act==='bkfull'){ await exportData(); }
     else if(act==='bkbin'){ STATE.binSel={}; STATE.binKind=''; STATE.binQ=''; await loadBin(); }
@@ -7053,6 +7224,7 @@ document.addEventListener('click',async ev=>{ const el=ev.target.closest&&ev.tar
   else if(a==='jamadel'){ if(STATE.session.role!=='admin') return; if(!confirm('Ye jama entry hata dein?')) return; const ok=await jamaMutate(c=>{ const n=c.e.length; c.e=c.e.filter(x=>x.id!==id); return c.e.length!==n; }); if(ok) showToast('Entry hata di'); render(); }
   else if(a==='jamafrom'){ if(STATE.session.role!=='admin') return; await jamaLoad(); const cur=jamaBal(id).from, v=prompt('Cash ka hisaab kis tarikh se ginein? (YYYY-MM-DD)\nIs tarikh se pehle ka cash aur jama nahi ginega.',cur); if(v===null) return; if(!/^\d{4}-\d{2}-\d{2}$/.test(v.trim())){ showToast('Tarikh aise likhein: 2026-11-01'); return; } const ok=await jamaMutate(c=>{ c.from=c.from||{}; c.from[id]=v.trim(); }); if(ok) showToast('Hisaab '+fmtDate(v.trim())+' se'); render(); }
   else if(a==='compnew'){ if(STATE.session.role==='technician') return; jobCustQuery=''; jobCustSelectedId=id||''; activeModal={type:'addJob',complaint:true}; render(); }
+  else if(a==='duego'){ const k=el.dataset.k; STATE.focus=null; STATE.remPer=(k==='late'?'all':k); STATE.remFilter='all'; STATE.remShown=50; STATE.view='reminders'; render(); }
   else if(a==='dayopen'){ const k=el.dataset.k; STATE.focus=null;
     if(k==='calls'){ STATE.view='leads'; STATE.leadTab='called'; STATE.leadsShown=40; }
     else if(k==='leads'){ STATE.view='leads'; STATE.leadTab=''; STATE.leadsShown=40; }
