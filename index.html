@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.32">
+<meta name="st-build" content="9.9.34">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -386,7 +386,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.32';
+const APP_BUILD='9.9.34';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1223,9 +1223,9 @@ function dueCountsHtml(){
 let _hdMemo={t:0,v:null};
 function homeDueRowHtml(){
   if(!STATE.session||(STATE.session.role!=='admin'&&STATE.session.role!=='subadmin')) return '';
-  const per=STATE.homeDue||'today', now=Date.now(); if(!_hdMemo.v||now-_hdMemo.t>5000){ _hdMemo={t:now,v:getAllDueCustomers(true)}; }
-  const n=_hdMemo.v.filter(c=>remPerPass(c,per)).length, opts=[['today','Aaj'],['week','Is hafte'],['month','Is mahine'],['year','Is saal'],['all','Sab saal']];
-  return `<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;"><div style="flex:1;"><div class="item-sub" style="margin:0;">⏰ Service due</div><div style="font-size:22px;font-weight:800;color:${per==='today'&&n?'#c0392b':'var(--teal)'};">${n}</div></div>
+  const per=STATE.homeDue||'week', now=Date.now(); if(!_hdMemo.v||now-_hdMemo.t>5000){ _hdMemo={t:now,v:getAllDueCustomers(true)}; }
+  const n=_hdMemo.v.filter(c=>remPerPass(c,per)).length, opts=[['week','Agle 7 din'],['today','Aaj'],['late7','Late 1–7 din'],['late30','Late 8–30 din'],['late90','Late 1–3 mahine'],['late90p','3 mahine+ late'],['month','Is mahine'],['year','Is saal'],['all','Sab saal']];
+  return `<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;"><div style="flex:1;"><div class="item-sub" style="margin:0;">⏰ Service due</div><div style="font-size:22px;font-weight:800;color:${/late/.test(per)?'#c0392b':per==='today'?'#7c3aed':'#d4a017'};">${n}</div></div>
     <select id="homeDueSel" style="width:auto;flex:none;">${opts.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select>
     <button class="mini-btn primary" data-v9="duego" data-k="${per}" style="flex:none;">Dekhein ›</button></div>`; }
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.id==='homeDueSel'){ STATE.homeDue=t.value; render(); } });
@@ -1248,6 +1248,75 @@ function renderTelecallerDash(){
       <div class="item-sub" style="margin:8px 0 0;">Aaj ki calls me sheet-remark se gini hui: <b>${sheetToday}</b> · Aaj AMC/job bani: <b>${today.amc}</b> · Is mahine: <b>${month.amc}</b></div></div>
     ${myDataCardHtml(me,'📇 Mere data se bane customer')}
     <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">Pichhle 7 din ki calls</div>${days.map(([d,n])=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0;"><div class="item-sub" style="margin:0;width:78px;">${esc(fmtDate(d))}</div><div style="flex:1;background:var(--bg);border-radius:6px;height:14px;"><div style="width:${Math.round(n/mx*100)}%;background:var(--teal);height:14px;border-radius:6px;"></div></div><div class="item-name" style="font-size:13px;width:28px;text-align:right;">${n}</div></div>`).join('')}</div>`; }
+
+
+/* ===== v9.9.33: Customer Auto-Reminder (7 din pehle / aaj / late) — API ready (webhook) ===== */
+function remStageList(st){ return getAllDueCustomers(true).filter(c=>{ const d=daysUntil(c.dueDate), cf=remCfg(); if(!remState||['booked','done','notint','wrong'].indexOf(remState(c))>-1) return false; return st==='pre'?(d>0&&d<=cf.daysBefore):st==='due'?d===0:(d<0&&d>=-90); }); }
+function remAutoCardHtml(){
+  if(!STATE.session||(STATE.session.role!=='admin'&&STATE.session.role!=='subadmin')) return '';
+  const cf=remCfg(), open=!!STATE.remAutoOpen, nP=remStageList('pre').length, nD=remStageList('due').length, nL=remStageList('late').length, sent=((STATE.businessInfo||{}).remSentLog||{})[todayStr()]||0;
+  const stBtn=(k,l,n,col)=>`<button class="mini-btn" data-act="remstage" data-k="${k}" style="flex:1 1 30%;border-left:4px solid ${col};">${l} <b>(${n})</b></button>`;
+  return `<div class="card"><div class="row-between"><div class="item-name">🔔 Customer Auto Reminder ${cf.on?'<span class="pill pill-green" style="font-size:10px;">ON</span>':'<span class="pill pill-grey" style="font-size:10px;">OFF</span>'}</div><button class="mini-btn" data-act="remautoopen" style="flex:none;">${open?'Band karein':'Kholein'}</button></div>
+    <div class="item-sub" style="margin:4px 0 8px;">${cf.daysBefore} din pehle, due wale din, aur late customers ko WhatsApp / SMS / Email. Aaj queue me: ⏰ ${nP} · 🟣 ${nD} · 🔴 ${nL}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">${stBtn('pre',cf.daysBefore+' din pehle wale',nP,'#d4a017')}${stBtn('due','Aaj due',nD,'#7c3aed')}${stBtn('late','Late wale',nL,'#c0392b')}</div>
+    <div style="${open?'':'display:none;'}margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><input type="checkbox" id="rc_on" ${cf.on?'checked':''} style="width:18px;height:18px;"> Auto reminder chalu (API milne par apne aap jayega)</label>
+      <div class="field"><label>Kitne din pehle batana hai</label><input id="rc_days" type="number" min="1" max="30" value="${cf.daysBefore}"></div>
+      <div style="display:flex;gap:14px;margin-bottom:8px;"><label><input type="checkbox" id="rc_wa" ${cf.wa?'checked':''}> 💬 WhatsApp</label><label><input type="checkbox" id="rc_sms" ${cf.sms?'checked':''}> 📱 SMS</label><label><input type="checkbox" id="rc_email" ${cf.email?'checked':''}> 📧 Email</label></div>
+      <div class="field"><label>Message — pehle (7 din se pehle) · {naam} {date} {days} {phone} {business}</label><textarea id="rc_t_pre" rows="2">${esc((cf.tpl&&cf.tpl.pre)||REM_TPL_DEF.pre)}</textarea></div>
+      <div class="field"><label>Message — aaj due</label><textarea id="rc_t_due" rows="2">${esc((cf.tpl&&cf.tpl.due)||REM_TPL_DEF.due)}</textarea></div>
+      <div class="field"><label>Message — late</label><textarea id="rc_t_late" rows="2">${esc((cf.tpl&&cf.tpl.late)||REM_TPL_DEF.late)}</textarea></div>
+      <div class="field"><label>API / Webhook URL (abhi khali rakhein — API milne par yahan daalenge)</label><input id="rc_hook" placeholder="https://…" value="${esc(cf.webhook||'')}"></div>
+      <div class="card-actions"><button class="mini-btn primary" data-act="remcfgsave">💾 Save</button><button class="mini-btn" data-act="remapisend">🚀 API se abhi bhejein</button></div>
+      <div class="item-sub" style="margin-top:6px;">Abhi API nahi hai, isliye upar ke ⏰ / 🟣 / 🔴 button se customers select karke neeche "Bulk Message" se WhatsApp / Email bhej sakte hain, ya card ka 📞 / ✉️ SMS dabayein. API milne par bas URL daalna hai — message ka data taiyar rehta hai. Aaj API se gaye: <b>${sent}</b></div></div></div>`; }
+async function remCfgSave(){
+  const g=id=>{ const e=document.getElementById(id); return e?e.value:''; }, ck=id=>{ const e=document.getElementById(id); return !!(e&&e.checked); };
+  const cf={on:ck('rc_on'),daysBefore:Math.max(1,Math.min(30,parseInt(g('rc_days'),10)||7)),wa:ck('rc_wa'),sms:ck('rc_sms'),email:ck('rc_email'),webhook:g('rc_hook').trim(),tpl:{pre:g('rc_t_pre'),due:g('rc_t_due'),late:g('rc_t_late')}};
+  if(cf.webhook&&!/^https:\/\//i.test(cf.webhook)){ showToast('Webhook URL https:// se shuru hona chahiye'); return; }
+  STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{remCfg:cf}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); if(ok===false){ showToast('⚠️ Save nahi hua — internet check karein'); return; } showToast('✅ Reminder settings save ho gayi'); render(); }
+async function remApiSend(){
+  const cf=remCfg(); if(!cf.webhook){ showToast('API abhi jodi nahi gayi — URL milne par yahan daal dena'); return; }
+  const ch=[cf.wa&&'whatsapp',cf.sms&&'sms',cf.email&&'email'].filter(Boolean); if(!ch.length){ showToast('Koi channel chuna nahi hai'); return; }
+  const rows=[]; ['pre','due','late'].forEach(st=>remStageList(st).forEach(c=>rows.push({id:c.id,stage:st,name:c.name,phone:waNum(c.phone)||'',email:c.email||'',dueDate:c.dueDate,message:remMsg(c)})));
+  if(!rows.length){ showToast('Aaj koi reminder nahi bhejna'); return; }
+  if(!confirm(rows.length+' customers ko '+ch.join(' / ')+' reminder API se bhejna hai. Confirm karein?')) return;
+  try{ const b=STATE.businessInfo||{}, r=await fetch(cf.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({business:b.name||'Super Air Cool',channels:ch,date:todayStr(),customers:rows})}); if(!r.ok) throw new Error('HTTP '+r.status);
+    const log=Object.assign({},b.remSentLog||{}); log[todayStr()]=(log[todayStr()]||0)+rows.length; Object.keys(log).sort().slice(0,-30).forEach(k=>delete log[k]); STATE.businessInfo=Object.assign({},b,{remSentLog:log}); await saveKey(SKEY.BUSINESS,STATE.businessInfo); showToast('✅ '+rows.length+' reminder API ko bhej diye'); render(); }
+  catch(e){ showToast('⚠️ API se nahi gaya: '+(e.message||e)); } }
+/* admin/office laptop: roz ek baar browser alert — "agle 7 din me N due, M late" */
+function remDailyAlert(){
+  try{ const me=STATE.session; if(!me||(me.role!=='admin'&&me.role!=='subadmin')||officeMobile()||STATE.loading||!Array.isArray(STATE.customers)||!STATE.customers.length) return;
+    const k='st_remalert_'+todayStr(); if(localStorage.getItem(k)) return; const w=getAllDueCustomers(true), a=w.filter(c=>remPerPass(c,'today')).length, b=w.filter(c=>{ const d=daysUntil(c.dueDate); return d>0&&d<=7; }).length, l=w.filter(c=>remPerPass(c,'lateall')).length;
+    localStorage.setItem(k,'1'); const jl=jobLateStats(), msg='Aaj due: '+a+' · Agle 7 din me: '+b+' · Late service: '+l+(jl.all?' · ⚠️ Late jobs: '+jl.all+(jl.comp?' (complaint '+jl.comp+')':''):''); showToast('⏰ Service due — '+msg);
+    if(window.Notification&&Notification.permission==='granted') new Notification('Service Due',{body:msg}); }catch(e){} }
+setInterval(remDailyAlert,120000); setTimeout(remDailyAlert,15000);
+
+
+/* v9.9.34: Service Due card me poora customer data + Edit */
+function remFullData(c){
+  const row=(l,v)=>(v===undefined||v===null||v==='')?'':`<div style="display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed var(--border);"><div style="flex:0 0 108px;color:var(--muted);">${l}</div><div style="flex:1;min-width:0;word-break:break-word;">${v}</div></div>`;
+  const ph=x=>x?`<a href="tel:${esc(x)}" style="color:var(--teal);">${esc(x)}</a>`:'', dt=x=>x?esc(fmtDate(x)):'';
+  const amc=c.type==='amc', hist=(c.serviceLog||[]).length||(c.amcHistory||[]).length||'';
+  const jobs=(STATE.jobs||[]).filter(j=>j&&!j.deleted&&j.customerId===c.id), last=jobs.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  return `<details style="margin-top:8px;"><summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--teal);">📋 Poora data dekhein / badlein</summary>
+    <div style="font-size:12.5px;margin-top:6px;">
+      ${row('Naam',esc(c.name||''))}${row('Phone',ph(c.phone))}${row('Phone 2',ph(c.phone2))}${row('Email',esc(c.email||''))}${row('Address',esc(c.address||''))}${row('Area',esc(String(c.area||'')))}
+      ${row('Type',esc(customerTypeLabel(c.type)))}${row('AC',esc([c.brand,c.model,c.acType].filter(Boolean).join(' · ')))}${row('Units',c.units||'')}
+      ${amc?row('AMC Plan',esc(c.amcName||''))+row('AMC Amount',c.amcAmount?rupee(c.amcAmount):'')+row('AMC Shuru',dt(c.activationDate))+row('AMC Khatam',dt(c.expiryDate))+row('Services',(Number(c.servicesDone)||0)+' / '+(c.totalServices||'?')):row('Service gap',c.intervalMonths?c.intervalMonths+' mahine':'')}
+      ${row('Aakhri service',dt(c.lastService))}${row('Agli due',dt(c.dueDate))}${row('Kul jobs',jobs.length||'')}${row('Aakhri job',last?esc((last.title||'Job')+' · '+fmtDate(last.date)):'')}${row('Source',esc(c.source||''))}${row('Notes',esc(c.notes||''))}
+    </div>
+    <div class="card-actions" style="margin-top:8px;"><button class="mini-btn primary" data-act="editcust" data-id="${c.id}">✏️ Data badlein (Edit)</button><button class="mini-btn" data-viewcust="${c.id}">👤 Poori profile</button></div></details>`; }
+/* v9.9.34: Late service / complaint warning (Jobs screen + roz alert) */
+function jobLateStats(){
+  const t=todayStr(), J=(STATE.jobs||[]).filter(j=>j&&!j.deleted&&jobIsOpen(j)&&j.date&&j.date<t), od=j=>overdueDays(j);
+  const comp=J.filter(isComp), svc=J.filter(j=>!isComp(j)), big=J.filter(j=>od(j)>=7);
+  return {all:J.length,comp:comp.length,svc:svc.length,big:big.length,oldest:J.reduce((m,j)=>Math.max(m,od(j)),0),unas:J.filter(j=>!j.assignedTo).length}; }
+function jobLateWarnHtml(){
+  if(!STATE.session||STATE.session.role==='technician') return ''; const L=jobLateStats(); if(!L.all) return '';
+  const col=L.oldest>=7||L.comp?'#c0392b':'#e8820c', chip=(k,l,n,c)=>n?`<button class="mini-btn" data-v9="dayopen" data-k="${k}" style="border-left:4px solid ${c};">${l} <b>(${n})</b></button>`:'';
+  return `<div class="card" style="border:2px solid ${col};background:${col}14;"><div class="item-name" style="color:${col};">⚠️ Warning — ${L.all} job late chal rahi hai</div>
+    <div class="item-sub" style="margin:4px 0 8px;">Sabse purani <b>${L.oldest} din</b> late${L.comp?' · 🚨 Complaint bhi late hai':''}${L.unas?' · '+L.unas+' me technician nahi':''}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">${chip('compover','🚨 Late complaint',L.comp,'#c0392b')}${chip('svcover','🛠 Late service / kaam',L.svc,'#e8820c')}${chip('bigover','⛔ 7+ din late',L.big,'#7b1f1f')}${chip('unas','🔴 Bina technician',L.unas,'#c0392b')}</div></div>`; }
 
 /* ===== v8.0: Recycle Bin — kab delete hua, kisne, Sab Select, ek saath wapas ===== */
 function fmtDT(t){ return t?new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}):'—'; }
@@ -1335,7 +1404,7 @@ function backupCenterHtml(){
     ${(()=>{ const ng=nameMergeGroups(); return `<div class="card"><div class="item-name" style="margin-bottom:6px;">🔗 Naam se Jodo (bina number / alag profile)</div><div class="item-sub" style="margin-bottom:8px;">${ng.length?'<b>'+ng.length+'</b> naam par ek se zyada profile hain (jaise AMC bina number ka + One-time). Preview mein dekhkar tick karke jodein.':'Same naam ke alag-alag profile nahi mile. ✅'}</div>${ng.length?'<div class="card-actions"><button class="mini-btn primary" data-act="namemerge">Preview dekhein</button></div>':''}</div>`; })()}
     <div class="card"><div class="item-name" style="margin-bottom:6px;">💾 Poora Backup (restore ke liye)</div>
       <div class="item-sub" style="margin-bottom:8px;"><b>TOTAL backup</b> — ek file mein sab kuch: Customers (AMC history samet), Staff (+ KYC), Jobs, Leads (call remarks aur sheet links samet), Bills, Photos + Videos, Attendance, Location, Travel, Chhutti, Notifications, Login log, Settings aur Signatures. Kabhi data bigde toh isi file se wapas aa sakta hai (Restore se). ⚠️ File mein staff ke PIN aur KYC bhi hota hai — ise sirf apne paas surakshit rakhein.</div>
-      <div class="card-actions"><button class="mini-btn primary" data-act="bkfull">Total Backup Download</button></div></div>
+      <div class="card-actions"><button class="mini-btn primary" data-act="bkfull">Total Backup Download</button></div><div class="item-sub" style="margin-top:6px;">Backup (.json) ke saath apne aap 📊 Live Dashboard Excel bhi download hoti hai.</div></div>
     ${STATE.session.role==='admin'?`<div class="card"><div class="item-name" style="margin-bottom:6px;">🧹 Test Data Saaf Karo (live hone se pehle)</div><div class="item-sub" style="margin-bottom:8px;">Testing ke customers aur jobs hatane ke liye. Staff, PIN aur settings nahi hatate. Pehle Poora Backup download kar lein.</div><div class="card-actions"><button class="mini-btn danger" data-act="wipetest">🧹 Test Data Saaf Karo</button></div></div>`:''}
     <div class="card"><div class="item-name" style="margin-bottom:6px;">🗑 Recycle Bin</div>
       <div class="item-sub" style="margin-bottom:8px;">Galti se delete hua customer, job ya staff yahan se wapas aa sakta hai. Delete karne par data mitta nahi, sirf chhup jaata hai.</div>
@@ -1364,7 +1433,8 @@ async function exportData(){
   if(failed.length&&!confirm('⚠️ Ye hisse backup mein nahi aa paye: '+failed.map(x=>FULL_LABEL[x]||x).join(', ')+'.\n\nPhir bhi file download karein?')) return;
   const blob=new Blob(parts,{type:'application/json'});
   await saveFileCompat(blob,'sheetaltrack-TOTAL-backup-'+todayStr()+'.json');
-  markBackup(); auditLog(STATE.session.staffId,STATE.session.name,STATE.session.role,'export','Total Backup'); showToast('Total backup download ho gaya ✅ ('+(counts.st_customers||0)+' customers, '+(counts.st_leads||0)+' leads, '+(counts.st_staff||0)+' staff)');
+  markBackup(); auditLog(STATE.session.staffId,STATE.session.name,STATE.session.role,'export','Total Backup');
+  try{ if(typeof XLSX!=='undefined'&&(STATE.session.role==='admin'||STATE.session.role==='subadmin')) setTimeout(()=>{ try{ liveDashboardExcel(); }catch(e){ console.error(e); } },1500); }catch(e){} showToast('Total backup download ho gaya ✅ ('+(counts.st_customers||0)+' customers, '+(counts.st_leads||0)+' leads, '+(counts.st_staff||0)+' staff)');
 }
 async function importData(file){ if(!confirm('Restore maujooda data par backup ka data wapas likh dega. Pehle naya Backup Download kar liya? Aage badhein?')) return;
   try{
@@ -4250,23 +4320,30 @@ function custWaMsg(c){ const b=STATE.businessInfo||{}, biz=b.name||'Super Air Co
   if((c.type||'amc')==='amc'&&(c.activationDate||c.expiryDate)){ const tot=Number(c.totalServices)||4, dn=Number(c.servicesDone)||0;
     return 'Namaste '+nm+' ji,\nAapka AMC '+(c.activationDate?fmtDate(c.activationDate):'')+' se '+(c.expiryDate?fmtDate(c.expiryDate):'')+' tak active hai. Services: '+dn+'/'+tot+' ho chuki hain.\nService book karne ya koi bhi madad ke liye humse sampark karein'+(b.phone?': '+b.phone:'')+'.\n— '+biz; }
   return 'Namaste '+nm+' ji,\n'+biz+(b.phone?' ('+b.phone+')':'')+' se sampark kar rahe hain. Kaise madad kar sakte hain?'; }
-function remMsg(c){ const b=STATE.businessInfo||{}; return (STATE.remTpl||DEFAULT_REM_TPL).replace(/\{naam\}/g,c.name).replace(/\{due\}/g,c.dueMsg).replace(/\{date\}/g,fmtDate(c.dueDate)).replace(/\{business\}/g,b.name||'Super Air Cool').replace(/\{phone\}/g,b.phone||''); }
+const REM_TPL_DEF={pre:'Namaste {naam} ji, aapki AC service {date} ko due hai ({days}). Pehle se booking ke liye humse sampark karein: {phone}. Dhanyawad, {business}',due:'Namaste {naam} ji, aapki AC service aaj due hai. Booking ke liye sampark karein: {phone}. Dhanyawad, {business}',late:'Namaste {naam} ji, aapki AC service {date} ko due thi ({days}). Jaldi booking ke liye sampark karein: {phone}. Dhanyawad, {business}'};
+function remStage(c){ const d=daysUntil(c.dueDate); return d>0?'pre':d===0?'due':'late'; }
+function remCfg(){ return Object.assign({on:false,daysBefore:7,wa:true,sms:true,email:true,webhook:'',tpl:{}},((STATE.businessInfo||{}).remCfg)||{}); }
+function remStageTpl(c){ const cf=remCfg(), st=remStage(c); return (cf.tpl&&cf.tpl[st])||REM_TPL_DEF[st]; }
+function remMsg(c){ const b=STATE.businessInfo||{}; const d=daysUntil(c.dueDate), dl=d>0?d+' din baad':d===0?'aaj':(-d)+' din se late'; return (STATE.remTpl||remStageTpl(c)).replace(/\{days\}/g,dl).replace(/\{naam\}/g,c.name).replace(/\{due\}/g,c.dueMsg).replace(/\{date\}/g,fmtDate(c.dueDate)).replace(/\{business\}/g,b.name||'Super Air Cool').replace(/\{phone\}/g,b.phone||''); }
 function remBucket(c){ return daysUntil(c.dueDate)<-30?'overdue':'upcoming'; }
 const REM_OUT={booked:['✅','Service book ho gayi','pill-green'],later:['⏰','Baad me call karna hai','pill-amber'],noans:['📵','Phone nahi utha / busy','pill-amber'],notint:['❌','Service nahi chahiye','pill-grey'],done:['✔️','Service ho chuki','pill-green'],wrong:['⚠️','Number galat hai','pill-red'],new:['🆕','Call baaki','pill-sky']};
 function remLast(c){ const l=c.remLog||[], x=l[l.length-1]; if(x&&x.due===c.dueDate) return x; for(let i=l.length-1;i>=0;i--){ const y=l[i]; if(y.sheet&&(y.svcRef||'')===(c.lastService||'')) return y; } return null; }
 function remState(c){ const x=remLast(c); return x?x.out:'new'; }
 function remToday(c){ const x=remLast(c); return !!(x&&(x.out==='later'||x.out==='noans')&&x.next&&x.next<=todayStr()); }
 /* v9.9.28: Service Due period filter (Aaj / Hafta / Mahina / Saal / Sab saal) */
-const REM_PER=[['','Abhi ke due (15 din + late)'],['today','Aaj due'],['week','Is hafte (7 din)'],['month','Is mahine'],['year','Is saal'],['all','Sab saal (poora)']];
-function remPerPass(c,per){ if(!per) return true; const d=String(c.dueDate||'').slice(0,10), t=todayStr(); if(!d) return false;
-  if(per==='today') return d===t; if(per==='week') return d>=t&&d<=ymd(new Date(new Date(t+'T12:00:00').getTime()+7*864e5)); if(per==='month') return d.slice(0,7)===t.slice(0,7); if(per==='year') return d.slice(0,4)===t.slice(0,4); return true; }
+const REM_PER=[['','Abhi ke due (15 din + late)'],['week','⏰ Agle 7 din me due (advance)'],['today','🟣 Aaj due'],['late7','🟠 Late 1–7 din'],['late30','🔴 Late 8–30 din'],['late90','🔴 Late 1–3 mahine'],['late90p','⛔ 3 mahine se zyada late'],['lateall','Sab late'],['month','Is mahine'],['year','Is saal'],['all','Sab saal (poora)']];
+/* rang: din ke hisaab se */
+function remTone(d){ if(d<-90) return ['#7b1f1f','⛔ '+(Math.round(-d/30))+' mahine late']; if(d<-30) return ['#c0392b','🔴 '+Math.round(-d/30*10)/10+' mahine late']; if(d<-7) return ['#d9480f','🔴 '+(-d)+' din late']; if(d<0) return ['#e8820c','🟠 '+(-d)+' din late']; if(d===0) return ['#7c3aed','🟣 Aaj due']; if(d<=7) return ['#d4a017','🟡 '+d+' din me due']; if(d<=15) return ['#2e9e6b','🟢 '+d+' din me']; return ['#5b8fa3','🔵 '+d+' din me']; }
+function remPerPass(c,per){ if(!per) return true; const d0=String(c.dueDate||'').slice(0,10); if(!d0) return false; const d=daysUntil(d0), t=todayStr();
+  switch(per){ case 'today': return d===0; case 'week': return d>=0&&d<=7; case 'late7': return d<0&&d>=-7; case 'late30': return d<-7&&d>=-30; case 'late90': return d<-30&&d>=-90; case 'late90p': return d<-90; case 'lateall': return d<0;
+    case 'month': return d0.slice(0,7)===t.slice(0,7); case 'year': return d0.slice(0,4)===t.slice(0,4); default: return true; } }
 function remPool(){ const per=STATE.remPer||''; return getAllDueCustomers(!!per).filter(c=>remPerPass(c,per)); }
 function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)), per=STATE.remPer||'';
-  const t=todayStr(), late=w.filter(c=>String(c.dueDate).slice(0,10)<t).length;
-  const cell=(k,l,n,col)=>`<div data-remper="${k}" style="cursor:pointer;flex:1;min-width:60px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 4px;text-align:center;${per===k?'outline:2px solid var(--teal);':''}"><div style="font-size:18px;font-weight:700;color:${col};">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`;
+  const chip=(k,l,col)=>{ const n=w.filter(c=>remPerPass(c,k)).length; return `<div data-remper="${k}" style="cursor:pointer;flex:1 1 30%;min-width:84px;background:var(--surface);border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:7px 8px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.1;">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`; };
   return `<div class="card" style="padding:10px;"><div class="item-name" style="font-size:14px;margin-bottom:6px;">📊 Service Due Dashboard</div>
-    <div style="display:flex;gap:6px;overflow-x:auto;">${cell('today','Aaj',w.filter(c=>remPerPass(c,'today')).length,'#c0392b')}${cell('week','Hafta',w.filter(c=>remPerPass(c,'week')).length,'#a8741a')}${cell('month','Mahina',w.filter(c=>remPerPass(c,'month')).length,'var(--teal)')}${cell('year','Saal',w.filter(c=>remPerPass(c,'year')).length,'var(--teal)')}${cell('all','Sab saal',w.length,'var(--ink)')}</div>
-    <div class="item-sub" style="margin:6px 0 0;">⏰ Late (due date nikal chuki): <b style="color:#c0392b;">${late}</b></div></div>`; }
+    <div class="item-sub" style="margin:0 0 4px;font-weight:700;">Late</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${chip('late90p','3 mahine+ late','#7b1f1f')}${chip('late90','1–3 mahine late','#c0392b')}${chip('late30','8–30 din late','#d9480f')}${chip('late7','1–7 din late','#e8820c')}</div>
+    <div class="item-sub" style="margin:8px 0 4px;font-weight:700;">Aane wale</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${chip('today','Aaj due','#7c3aed')}${chip('week','Agle 7 din (0–7)','#d4a017')}${chip('month','Is mahine','#2e9e6b')}${chip('year','Is saal','#5b8fa3')}${chip('all','Sab saal','#4a5568')}</div>
+    <div class="item-sub" style="margin:8px 0 0;line-height:1.7;">Rang: <b style="color:#7b1f1f">⛔ 3 mahine+ late</b> · <b style="color:#c0392b">🔴 1–3 mahine</b> · <b style="color:#d9480f">🔴 8–30 din</b> · <b style="color:#e8820c">🟠 1–7 din</b> · <b style="color:#7c3aed">🟣 Aaj</b> · <b style="color:#d4a017">🟡 7 din me</b> · <b style="color:#2e9e6b">🟢 15 din me</b> · <b style="color:#5b8fa3">🔵 aage</b></div></div>`; }
 function remPerSelectHtml(){ const per=STATE.remPer||''; return `<div class="field" style="margin:0 0 10px;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>`; }
 /* v9.9.28: Mere data se bane customer — AMC / Single (One-time) / Repairing */
 function myDataStats(staffId){
@@ -4323,12 +4400,13 @@ function renderReminders(){
   const tabs=[['all','Sab'],['today','Aaj call'],['new','Naye'],['followup','Follow-up'],['booked','Booked'],['closed','Band']];
   const card=c=>{
     const d=daysUntil(c.dueDate), s=remState(c), last=remLast(c), o=REM_OUT[s], tel=waNum(c.phone), done=(STATE.waDone||{})[c.id];
-    const col=(s==='booked'||s==='done')?'#2e9e6b':(s==='notint'||s==='wrong')?'#9aa5a8':d<-30?'#c0392b':'#e0a030';
+    const tone=remTone(d), col=(s==='booked'||s==='done')?'#2e9e6b':(s==='notint'||s==='wrong')?'#9aa5a8':tone[0];
     const hist=(c.remLog||[]).filter(x=>x.due===c.dueDate).slice(0,-1).reverse();
-    return `<div class="card" style="border-left:4px solid ${col};">
+    return `<div class="card" style="border-left:5px solid ${col};"><div style="margin:0 0 6px;"><span class="pill" style="background:${tone[0]}1f;color:${tone[0]};font-weight:700;">${tone[1]}</span></div>
       <div class="row-between" style="align-items:flex-start;"><div style="display:flex;gap:10px;align-items:flex-start;min-width:0;"><input type="checkbox" data-remsel="${c.id}" ${sel[c.id]?'checked':''} style="margin-top:4px;width:18px;height:18px;flex:none;"><div data-viewcust="${c.id}" style="cursor:pointer;min-width:0;"><div class="item-name">${esc(c.name)} ›</div><div class="item-sub" style="margin:0;">${esc(c.dueLabel)} · ${fmtDate(c.dueDate)} · <b style="color:${d<0?'#c0392b':'#a8741a'};">${d<0?Math.abs(d)+' din late':d===0?'aaj':d+' din me'}</b></div><div class="item-sub" style="margin:0;">📞 ${esc(c.phone||'number nahi')}${c.address?' · '+esc(c.address):''}</div></div></div><span class="pill ${o[2]}" style="flex:none;">${o[0]} ${s==='new'?'Call baaki':o[1]}</span></div>
       ${last?`<div style="margin-top:8px;padding:8px 10px;background:var(--sky-pale);border-radius:8px;font-size:12.5px;"><b>${REM_OUT[last.out][1]}</b> <span style="color:var(--muted);">· ${fmtT(last.t)} · ${esc(last.by||'')}</span>${last.note?`<div style="margin-top:3px;">${esc(last.note)}</div>`:''}${last.next?`<div style="margin-top:3px;${last.next<=todayStr()?'color:#c0392b;':''}">⏰ Agla call: <b>${fmtDate(last.next)}</b>${last.next<=todayStr()?' (aaj / late)':''}</div>`:''}</div>`:''}
       <div class="card-actions" style="flex-wrap:wrap;gap:6px;">${tel?`<a class="mini-btn primary" href="tel:+${tel}" style="text-decoration:none;text-align:center;">📞 Call</a><a class="mini-btn" href="sms:+${tel}?&body=${encodeURIComponent(remMsg(c))}" style="text-decoration:none;text-align:center;">✉️ SMS</a><button class="mini-btn" data-remwa="${c.id}">${done?'✓ WhatsApp':'💬 WhatsApp'}</button>`:''}<button class="mini-btn ${last?'':'primary'}" data-act="remnote" data-id="${c.id}">📝 ${last?'Naya remark':'Remark likhein'}</button></div>
+      ${remFullData(c)}
       ${hist.length?`<details style="margin-top:6px;"><summary class="item-sub" style="cursor:pointer;margin:0;">Pichhli calls (${hist.length})</summary>${hist.map(x=>`<div class="item-sub" style="margin:4px 0;"><b>${REM_OUT[x.out][0]} ${REM_OUT[x.out][1]}</b> · ${fmtT(x.t)} · ${esc(x.by||'')}${x.note?'<br>'+esc(x.note):''}</div>`).join('')}</details>`:''}</div>`; };
   return `
     <div class="row-between sticky-back"><button class="ghost-btn" style="width:auto;padding:8px 14px;margin-top:0;" data-navto="dashboard">‹ Wapas</button></div>
@@ -4338,6 +4416,7 @@ function renderReminders(){
     <div style="display:flex;gap:6px;margin-bottom:10px;">${tile(n.all,'Kul due','all','var(--teal)')}${tile(n.today,'Aaj call','today','#c0392b')}${tile(n.new,'Call baaki','new','#a8741a')}${tile(n.booked,'Booked','booked','#2e9e6b')}</div>
     ${areaSelectHtml('remAreaSel',STATE.remArea||'',remPool())}
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;">${tabs.map(([k,l])=>`<button class="mini-btn ${f===k?'primary':''}" data-remf="${k}" style="flex:none;white-space:nowrap;">${l} (${n[k]})</button>`).join('')}</div>
+    ${remAutoCardHtml()}
     <div class="card"><div class="row-between"><div class="item-name">📣 Bulk Message (Email / WhatsApp)</div><button class="mini-btn" data-act="rembulk" style="flex:none;">${STATE.remBulkOpen?'Band karein':'Kholein'}</button></div>
       <div style="${STATE.remBulkOpen?'':'display:none;'}margin-top:8px;"><div class="field"><label>Message ({naam} {due} {date} {phone} {business} apne aap bhar jate hain)</label><textarea id="f_remTpl" rows="4">${esc(STATE.remTpl||DEFAULT_REM_TPL)}</textarea></div>
       <div class="card-actions"><button class="mini-btn" id="remAll">${list.length&&chosen.length===list.length?'Sab hatao':'Sab select karein'}</button>
@@ -4681,7 +4760,7 @@ function renderJobs(){
     ${filt?`<div class="row-between" style="margin-bottom:12px;"><div class="pill pill-sky">Filter: ${statusLabel(filt)}${per&&perL[per]?' · '+perL[per]:''}</div><button class="mini-btn" style="flex:none;padding:6px 12px;" id="clearJobFilterBtn">Clear ✕</button></div>`:''}
     ${(()=>{ const o=base.filter(jobIsOpen), pr=base.filter(jobPriority).length, ds=base.filter(j=>j.status==='done'), amt=isMoneyRole()?ds.reduce((x,j)=>x+(Number(j.amount)||0),0):0; return `<div class="stat-grid" style="margin-bottom:10px;"><div class="stat-card"><div class="stat-num">${base.length}</div><div class="stat-label">Kul Jobs</div></div><div class="stat-card"><div class="stat-num" style="color:var(--amber);">${o.length}</div><div class="stat-label">Baaki</div></div><div class="stat-card"><div class="stat-num" style="color:var(--green);">${ds.length}</div><div class="stat-label">Complete${amt?' · '+rupee(amt):''}</div></div>${pr?`<div class="stat-card" style="background:#fdecea;border:1px solid #c0392b;"><div class="stat-num" style="color:#c0392b;">${pr}</div><div class="stat-label">🔥 Priority</div></div>`:''}</div>`; })()}
     ${isMoneyRole()||STATE.session.role==='subadmin'?`<div class="card-actions" style="margin:0 0 10px;"><button class="mini-btn primary" data-v9="compnew">📢 Nayi Complaint</button><button class="mini-btn" data-v9="cancelrep">✖ Cancel / Nahi gaya report</button></div>`:''}
-    ${tabs}${tsel}${areaSelectHtml('jobAreaSel',jar,[...new Set(STATE.jobs.map(j=>j.customerId))].map(id=>jcm.get(id)).filter(Boolean))}
+    ${DJ?'':jobLateWarnHtml()}${tabs}${tsel}${areaSelectHtml('jobAreaSel',jar,[...new Set(STATE.jobs.map(j=>j.customerId))].map(id=>jcm.get(id)).filter(Boolean))}
     <div class="section-title">${filt?'Jobs':(JT_TABS.find(t=>t[0]===tab)||[0,'Jobs'])[1]} (${list.length})</div>
     <div class="item-sub" style="margin:-4px 0 8px;">Job par tap karein — poori detail khulegi. Customer ke naam par tap karein — profile khulegi.</div>
     ${body}
@@ -4990,9 +5069,9 @@ async function carryJobs(ids){
   if(n) await saveKey(SKEY.JOBS,STATE.jobs); return n;
 }
 function overdueDays(j){ return Math.max(0,Math.round((new Date(todayStr()+'T12:00:00')-new Date(String(j.date)+'T12:00:00'))/864e5)); }
-const DAYJ_LBL={made:'🆕 Aaj bani jobs',done:'✅ Aaj complete hui jobs',todayopen:'🛠 Aaj ki baaki jobs',over:'⏳ Purani pending jobs',unas:'🔴 Bina technician wali jobs'};
+const DAYJ_LBL={compover:'🚨 Late complaints',svcover:'🛠 Late service / kaam',bigover:'⛔ 7+ din late jobs',made:'🆕 Aaj bani jobs',done:'✅ Aaj complete hui jobs',todayopen:'🛠 Aaj ki baaki jobs',over:'⏳ Purani pending jobs',unas:'🔴 Bina technician wali jobs'};
 function dayJobPass(j,k){ const t=todayStr(), t0=new Date(t+'T00:00:00').getTime(), t1=t0+864e5, inDay=x=>Number(x)>=t0&&Number(x)<t1;
-  if(k==='made') return inDay(j.createdAt); if(k==='done') return j.status==='done'&&inDay(j.completedAt);
+  if(k==='compover') return jobIsOpen(j)&&j.date&&j.date<t&&isComp(j); if(k==='svcover') return jobIsOpen(j)&&j.date&&j.date<t&&!isComp(j); if(k==='bigover') return jobIsOpen(j)&&j.date&&overdueDays(j)>=7; if(k==='made') return inDay(j.createdAt); if(k==='done') return j.status==='done'&&inDay(j.completedAt);
   if(k==='todayopen') return jobIsOpen(j)&&j.date===t; if(k==='over') return jobIsOpen(j)&&j.date&&j.date<t; if(k==='unas') return jobIsOpen(j)&&!j.assignedTo; return true; }
 function dayBalanceHtml(){
   if(!STATE.session||STATE.session.role==='technician') return '';
@@ -6306,6 +6385,10 @@ function bindShellEvents(){
     else if(act==='nlog'){ if(STATE.session.role!=='admin') return; activeModal={type:'loginLog',data:{}}; loadLoginLog(); render(); }
     else if(act==='remnote'){ if(isMoneyRole()){ activeModal={type:'remNote',data:{id}}; render(); } }
     else if(act==='rembulk'){ STATE.remBulkOpen=!STATE.remBulkOpen; render(); }
+    else if(act==='remautoopen'){ STATE.remAutoOpen=!STATE.remAutoOpen; render(); }
+    else if(act==='remcfgsave'){ await remCfgSave(); }
+    else if(act==='remapisend'){ await remApiSend(); }
+    else if(act==='remstage'){ const k=el.dataset.k; STATE.remPer=k==='pre'?'week':k==='due'?'today':'lateall'; STATE.remFilter='all'; STATE.remShown=50; STATE.remSel={}; remStageList(k).forEach(c=>{ STATE.remSel[c.id]=true; }); STATE.remBulkOpen=true; STATE.waDone={}; render(); showToast('Select ho gaye — neeche Bulk Message se WhatsApp / Email bhejein'); }
     else if(act==='mtab'){ MONEY.tab=id; render(); }
     else if(act==='mrange'){ MONEY.range=id; MONEY.cat=''; render(); }
     else if(act==='mcustom'){ const f=dmyVal('mFrom'), t=dmyVal('mTo'); if(f===null||t===null){ showToast('Din, Mahina aur Saal teeno chunein (sahi tarikh)'); return; } if(!f&&!t){ showToast('Date chunein'); return; } if(f&&t&&f>t){ showToast('Shuru ki date baad ki hai'); return; } MONEY.range='custom'; MONEY.ui='dates'; MONEY.from=f; MONEY.to=t; MONEY.cat=''; render(); }
