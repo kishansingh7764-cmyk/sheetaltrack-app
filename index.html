@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.36">
+<meta name="st-build" content="9.9.37">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -386,7 +386,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.36';
+const APP_BUILD='9.9.37';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1189,7 +1189,7 @@ function liveXlsxSpec(){
   const col=(sh,name)=>{ const i=H[sh].indexOf(name); if(i<0) throw new Error('col '+sh+'/'+name); return i; };
   const eq=s=>({op:'=',v:s,f:'"'+String(s).replace(/"/g,'""')+'"'}), cellRef=(v,ref)=>({op:'=',v:v,f:ref});
   const dx={today:{v:T,f:'TODAY()'},tom:{v:T+1,f:'TODAY()+1'},wk:{v:T+7,f:'TODAY()+7'},d30:{v:T+30,f:'TODAY()+30'},d60:{v:T+60,f:'TODAY()+60'},d90:{v:T+90,f:'TODAY()+90'},ms:{v:M.MS,f:'DATE(YEAR(TODAY()),MONTH(TODAY()),1)'},nm:{v:M.NM,f:'EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),1)'},ys:{v:M.YS,f:'DATE(YEAR(TODAY()),1,1)'},ny:{v:M.NY,f:'DATE(YEAR(TODAY()),12,31)+1'},
-    s0:{v:M.MS,f:'Lists!$D$2'},s1:{v:M.NM,f:'Lists!$D$3'},m7:{v:T-7,f:'TODAY()-7'},m30:{v:T-30,f:'TODAY()-30'},m31:{v:T-31,f:'TODAY()-31'},m90:{v:T-90,f:'TODAY()-90'},m91:{v:T-91,f:'TODAY()-91'},m8:{v:T-8,f:'TODAY()-8'}};
+    s0:{v:M.MS,f:'Lists!$E$2'},s1:{v:M.NM,f:'Lists!$E$3'},m7:{v:T-7,f:'TODAY()-7'},m30:{v:T-30,f:'TODAY()-30'},m31:{v:T-31,f:'TODAY()-31'},m90:{v:T-90,f:'TODAY()-90'},m91:{v:T-91,f:'TODAY()-91'},m8:{v:T-8,f:'TODAY()-8'}};
   const ge=d=>({op:'>=',v:d.v,f:d.f}), lt=d=>({op:'<',v:d.v,f:d.f}), le=d=>({op:'<=',v:d.v,f:d.f}), gt=d=>({op:'>',v:d.v,f:d.f}), num0={op:'>',v:0,f:'0'};
   const test=(x,c)=>{ if(c.op==='=') return typeof c.v==='string'?String(x).toLowerCase()===c.v.toLowerCase():x===c.v; if(typeof x!=='number') return false; return c.op==='>='?x>=c.v:c.op==='<'?x<c.v:c.op==='<='?x<=c.v:x>c.v; };
   const L=['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB'];
@@ -1210,13 +1210,15 @@ function liveXlsxSpec(){
   const thead=(sh,r,c1,arr)=>arr.forEach((h,i)=>put(sh,r,c1+i,h,'th'));
   const techs=M.staff.filter(s=>s.role==='technician'), tels=M.staff.filter(s=>s.role==='telecaller'||D.Leads.some(r=>r[0]===s.name));
   /* ===== Lists (helper) ===== */
-  const LS=sheet('Lists','FF7F7F7F',{cols:[16,4,4,14]});
-  put(LS,1,1,'Mahina list','th'); put(LS,2,1,'Sab mahine','td'); for(let i=0;i<13;i++){ const d=Math.round(Date.UTC(new Date(todayStr()+'T12:00:00').getFullYear(),new Date(todayStr()+'T12:00:00').getMonth()-i,1)/864e5)+25569; put(LS,3+i,1,{v:d,f:'EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),-'+i+')',s:'mon'}); }
-  put(LS,1,4,'Start / End','th'); put(LS,2,4,{v:M.MS,f:'IF(ISNUMBER(Dashboard!$C$2),Dashboard!$C$2,0)',s:'date'}); put(LS,3,4,{v:M.NM,f:'IF(ISNUMBER(Dashboard!$C$2),EDATE(Dashboard!$C$2,1),999999)',s:'date'});
+  const LS=sheet('Lists','FF7F7F7F',{cols:[16,12,12,4,26]});
+  const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], tt0=new Date(todayStr()+'T12:00:00');
+  put(LS,1,1,'Mahina','th'); put(LS,1,2,'Start','th'); put(LS,1,3,'End','th'); put(LS,2,1,'Sab mahine','td'); put(LS,2,2,{v:0,s:'n'}); put(LS,2,3,{v:999999,s:'n'});
+  let curLabel=''; for(let i=0;i<13;i++){ const y=tt0.getFullYear(), m=tt0.getMonth()-i, d0=Math.round(Date.UTC(y,m,1)/864e5)+25569, d1=Math.round(Date.UTC(y,m+1,1)/864e5)+25569, dd=new Date(Date.UTC(y,m,1)), lab=MN[dd.getUTCMonth()]+' '+dd.getUTCFullYear(); if(i===0) curLabel=lab; put(LS,3+i,1,lab,'td'); put(LS,3+i,2,{v:d0,s:'date'}); put(LS,3+i,3,{v:d1,s:'date'}); }
+  put(LS,1,5,'Chuna Start / End (formula)','th'); put(LS,2,5,{v:M.MS,f:'IF(ISNUMBER(Dashboard!$C$2),Dashboard!$C$2,IFERROR(INDEX($B$2:$B$15,MATCH(Dashboard!$C$2,$A$2:$A$15,0)),0))',s:'date'}); put(LS,3,5,{v:M.NM,f:'IF(ISNUMBER(Dashboard!$C$2),EDATE(Dashboard!$C$2,1),IFERROR(INDEX($C$2:$C$15,MATCH(Dashboard!$C$2,$A$2:$A$15,0)),999999))',s:'date'});
   /* ===== Dashboard ===== */
   const DB=sheet('Dashboard','FF1F3864',{cols:[24,12,12,12,12,12,14,9,20,12,14,14,12,12]}); const DBN=14;
   band(DB,1,1,DBN,'📊  SUPER AIR COOL — LIVE DASHBOARD'); DB.rows[0].forEach((c,i)=>{ if(c) c.s='title'; }); DB.rowH[1]=30;
-  put(DB,2,1,'📅 Mahina chuniye ▼','lbl'); put(DB,2,2,'','lbl'); merge(DB,2,1,2,2); put(DB,2,3,{v:M.MS,s:'sel'}); put(DB,2,4,'','sel'); merge(DB,2,3,2,4);
+  put(DB,2,1,'📅 Mahina chuniye ▼','lbl'); put(DB,2,2,'','lbl'); merge(DB,2,1,2,2); put(DB,2,3,{v:curLabel,s:'sel'}); put(DB,2,4,'','sel'); merge(DB,2,3,2,4);
   put(DB,2,6,'Aaj:','lbl'); put(DB,2,7,{v:T,f:'TODAY()',s:'date'}); put(DB,2,9,'Dropdown se mahina badlo — niche ke sab numbers (jobs, kamai, calls) us mahine ke ho jayenge. Customer / Service Due hamesha aaj ke hisaab se.','note');
   DB.dv.push({ref:'C2',list:'Lists!$A$2:$A$15'});
   const kpi=[['TOTAL JOBS',CNT('Jobs',mon),'kv'],['COMPLETE',CNT('Jobs',mon.concat([['Status',eq('Complete')]])),'kvG'],['PENDING / CHALU',PLUS(CNT('Jobs',mon.concat([['Status',eq('Pending')]])),CNT('Jobs',mon.concat([['Status',eq('Chal rahi')]])),CNT('Jobs',mon.concat([['Status',eq('Hold')]]))),'kvA'],['KAMAI (Rs)',SUM('Jobs','Amount',mon.concat([['Status',eq('Complete')]])),'kvG'],['COMPLAINT',CNT('Jobs',mon.concat([['Complaint',Yes]])),'kvR'],['CALLS',CNT('Calls',[['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]]),'kvP'],['NAYE CUSTOMER',CNT('Customers',[['Bana (Date)',ge(dx.s0)],['Bana (Date)',lt(dx.s1)],U]),'kv']];
@@ -1250,17 +1252,17 @@ function liveXlsxSpec(){
   if(!tels.length){ put(DB,rr3,1,'Koi telecaller nahi','td'); rr3++; } else DB.bars.push({ref:'E'+(r3+2)+':E'+(rr3-1),color:'FF5B9BD5'});
   put(DB,rr3+1,1,'Rang ka matlab: ⛔ 3 mahine+ late · 🔴 1–3 mahine / 8–30 din late · 🟠 1–7 din late · 🟣 aaj · 🟡 7 din ke andar · 🟢 is mahine · 🔵 baad me. Data sheets (Customers, Jobs, Leads, Calls…) badlo to ye sab apne aap badal jata hai.','note');
   /* ===== Technician Report ===== */
-  const TR=sheet('Technician Report','FF2F5597',{cols:[24,10,10,8,12,8,12,16,18,11,16,16],freeze:{r:4}}); band(TR,1,1,12,'👷 TECHNICIAN REPORT (poora record)'); TR.rows[0].forEach(c=>{ if(c) c.s='title'; }); TR.rowH[1]=26; put(TR,2,1,'Har technician ka kaam — Jobs sheet se live formulas.','note');
-  thead(TR,3,1,['Technician','Pending','Chal rahi','Hold','Complete (kul)','Cancel','Aaj complete','Is mahine complete','Repair jobs complete','Avg rating','Kamai (Rs)','Attendance is mahine']);
+  const TR=sheet('Technician Report','FF2F5597',{cols:[24,10,10,8,12,8,12,16,18,11,16,16],freeze:{r:4}}); band(TR,1,1,12,'👷 TECHNICIAN REPORT (poora record)'); TR.rows[0].forEach(c=>{ if(c) c.s='title'; }); TR.rowH[1]=26; put(TR,2,1,'Har technician ka kaam — Jobs sheet se live formulas. chuna mahina wale column Dashboard ke mahina dropdown se badalte hain.','note');
+  thead(TR,3,1,['Technician','Pending','Chal rahi','Hold','Complete (kul)','Cancel','Aaj complete','Complete (chuna mahina)','Repair jobs complete','Avg rating','Kamai (Rs)','Attendance (chuna mahina)']);
   techs.forEach((t,i)=>{ const rw=4+i, ref='$A'+rw, tc=[['Technician',cellRef(t.name,ref)]]; put(TR,rw,1,t.name,'lbl'); put(TR,rw,2,CNT('Jobs',tc.concat([['Status',eq('Pending')]]))); put(TR,rw,3,CNT('Jobs',tc.concat([['Status',eq('Chal rahi')]]))); put(TR,rw,4,CNT('Jobs',tc.concat([['Status',eq('Hold')]]))); put(TR,rw,5,CNT('Jobs',tc.concat([['Status',eq('Complete')]]))); put(TR,rw,6,CNT('Jobs',tc.concat([['Status',eq('Cancel')]])));
-    put(TR,rw,7,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.today)],['Complete (Date)',lt(dx.tom)]]))); put(TR,rw,8,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.ms)],['Complete (Date)',lt(dx.nm)]]))); put(TR,rw,9,CNT('Jobs',tc.concat([['Status',eq('Complete')],['Type',eq('Repair')]]))); put(TR,rw,10,AVG('Jobs','Rating',tc.concat([['Rating',num0]]))); put(TR,rw,11,SUM('Jobs','Amount',tc.concat([['Status',eq('Complete')]]))); put(TR,rw,12,CNT('Attendance',[['Staff',cellRef(t.name,ref)],['Tarikh',ge(dx.ms)],['Tarikh',lt(dx.nm)]])); });
+    put(TR,rw,7,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.today)],['Complete (Date)',lt(dx.tom)]]))); put(TR,rw,8,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.s0)],['Complete (Date)',lt(dx.s1)]]))); put(TR,rw,9,CNT('Jobs',tc.concat([['Status',eq('Complete')],['Type',eq('Repair')]]))); put(TR,rw,10,AVG('Jobs','Rating',tc.concat([['Rating',num0]]))); put(TR,rw,11,SUM('Jobs','Amount',tc.concat([['Status',eq('Complete')]]))); put(TR,rw,12,CNT('Attendance',[['Staff',cellRef(t.name,ref)],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]])); });
   if(techs.length) TR.bars.push({ref:'K4:K'+(3+techs.length),color:'FF63BE7B'});
   /* ===== Caller Report ===== */
-  const CR=sheet('Caller Report','FF7C3AED',{cols:[24,11,10,10,10,14,22,18,8,8,16,10,14,14],freeze:{r:4}}); band(CR,1,1,14,'📞 CALLER (TELECALLER) REPORT'); CR.rows[0].forEach(c=>{ if(c) c.s='title'; }); CR.rowH[1]=26; put(CR,2,1,'Customer bane = ek customer ek ginti. Single = AMC kabhi nahi hua. Repairing alag count hai.','note');
-  thead(CR,3,1,['Telecaller','Leads (kul)','Call hui','Call baaki','Aaj calls','Is mahine calls','Sheet-remark calls (mahina)','Customer bane (kul)','AMC','Single','Repairing (alag)','Aaj bane','Is mahine bane','Follow-up due']);
+  const CR=sheet('Caller Report','FF7C3AED',{cols:[24,11,10,10,10,14,22,18,8,8,16,10,14,14],freeze:{r:4}}); band(CR,1,1,14,'📞 CALLER (TELECALLER) REPORT'); CR.rows[0].forEach(c=>{ if(c) c.s='title'; }); CR.rowH[1]=26; put(CR,2,1,'chuna mahina Dashboard ke dropdown se badalta hai. Customer bane = ek customer ek ginti. Single = AMC kabhi nahi hua. Repairing alag count hai.','note');
+  thead(CR,3,1,['Telecaller','Leads (kul)','Call hui','Call baaki','Aaj calls','Calls (chuna mahina)','Sheet-remark calls (chuna mahina)','Customer bane (kul)','AMC','Single','Repairing (alag)','Aaj bane','Bane (chuna mahina)','Follow-up due']);
   tels.forEach((t,i)=>{ const rw=4+i, ref='$A'+rw, lc=[['Telecaller',cellRef(t.name,ref)]], bn=lc.concat([['Customer bana',Yes],U]); put(CR,rw,1,t.name,'lbl'); put(CR,rw,2,CNT('Leads',lc)); put(CR,rw,3,CNT('Leads',lc.concat([['Call hui',Yes]]))); put(CR,rw,4,CNT('Leads',lc.concat([['Call hui',eq('Nahi')],['Customer bana',eq('Nahi')]])));
-    put(CR,rw,5,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Tarikh',ge(dx.today)],['Tarikh',lt(dx.tom)]])); put(CR,rw,6,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Tarikh',ge(dx.ms)],['Tarikh',lt(dx.nm)]])); put(CR,rw,7,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Kaise',eq('Sheet remark')],['Tarikh',ge(dx.ms)],['Tarikh',lt(dx.nm)]]));
-    put(CR,rw,8,CNT('Leads',bn)); put(CR,rw,9,CNT('Leads',bn.concat([['Group (AMC/Single)',eq('AMC')]]))); put(CR,rw,10,CNT('Leads',bn.concat([['Group (AMC/Single)',eq('Single')]]))); put(CR,rw,11,CNT('Leads',bn.concat([['Repairing',Yes]]))); put(CR,rw,12,CNT('Leads',bn.concat([['Bana (Date)',ge(dx.today)],['Bana (Date)',lt(dx.tom)]]))); put(CR,rw,13,CNT('Leads',bn.concat([['Bana (Date)',ge(dx.ms)],['Bana (Date)',lt(dx.nm)]])));
+    put(CR,rw,5,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Tarikh',ge(dx.today)],['Tarikh',lt(dx.tom)]])); put(CR,rw,6,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]])); put(CR,rw,7,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Kaise',eq('Sheet remark')],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]]));
+    put(CR,rw,8,CNT('Leads',bn)); put(CR,rw,9,CNT('Leads',bn.concat([['Group (AMC/Single)',eq('AMC')]]))); put(CR,rw,10,CNT('Leads',bn.concat([['Group (AMC/Single)',eq('Single')]]))); put(CR,rw,11,CNT('Leads',bn.concat([['Repairing',Yes]]))); put(CR,rw,12,CNT('Leads',bn.concat([['Bana (Date)',ge(dx.today)],['Bana (Date)',lt(dx.tom)]]))); put(CR,rw,13,CNT('Leads',bn.concat([['Bana (Date)',ge(dx.s0)],['Bana (Date)',lt(dx.s1)]])));
     put(CR,rw,14,CNT('Leads',lc.concat([['Call hui',eq('Nahi')],['Customer bana',eq('Nahi')],['Follow-up (Date)',num0],['Follow-up (Date)',le(dx.today)]]))); });
   if(tels.length) CR.bars.push({ref:'F4:F'+(3+tels.length),color:'FF5B9BD5'});
   /* ===== Customer Report ===== */
@@ -1431,6 +1433,33 @@ function jobLateWarnHtml(){
     <div class="item-sub" style="margin:4px 0 8px;">Sabse purani <b>${L.oldest} din</b> late${L.comp?' · 🚨 Complaint bhi late hai':''}${L.unas?' · '+L.unas+' me technician nahi':''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;">${chip('compover','🚨 Late complaint',L.comp,'#c0392b')}${chip('svcover','🛠 Late service / kaam',L.svc,'#e8820c')}${chip('bigover','⛔ 7+ din late',L.big,'#7b1f1f')}${chip('unas','🔴 Bina technician',L.unas,'#c0392b')}</div></div>`; }
 
+
+/* ===== v9.9.37: Total Backup Excel — Dashboard + app ka A se Z poora data ===== */
+function lxDT(v){ const d=new Date(v), p=x=>String(x).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+function lxVal(v){ if(typeof v==='boolean') return v?'Haan':'Nahi'; if(typeof v==='number'){ return (v>1.3e12&&v<4.1e12)?lxDT(v):v; } if(typeof v==='string'){ if(/^data:/i.test(v)) return '[photo/file — JSON backup me]'; return v.length>30000?v.slice(0,30000)+' …':v; } return v; }
+function lxFlat(o,pre,out,depth){ Object.keys(o).forEach(k=>{ const v=o[k], key=pre?pre+'.'+k:k; if(v===null||v===undefined||v==='') return;
+  if(Array.isArray(v)){ if(!v.length) return; out[key]=v.every(x=>x===null||typeof x!=='object')?v.map(x=>lxVal(x)).join(', ').slice(0,30000):JSON.stringify(v).replace(/"data:[^"]{40,}"/g,'"[file]"').slice(0,30000); }
+  else if(typeof v==='object'){ if(depth<2) lxFlat(v,key,out,depth+1); else out[key]=JSON.stringify(v).slice(0,30000); }
+  else out[key]=lxVal(v); }); return out; }
+function lxFullSheets(ALLD,ALLN,counts){
+  const CAP=60000, sheets=[], idx=[], used=new Set(), nm=n=>{ n=String(n).replace(/[\\/?*\[\]:]/g,'-').slice(0,31); let b=n,i=2; while(used.has(n.toLowerCase())) n=b.slice(0,28)+'_'+(i++); used.add(n.toLowerCase()); return n; };
+  const CHILD={st_customers:'Cust',st_jobs:'Jobs',st_leads:'Leads',st_bills:'Bills'}, ORDER=['st_staff','st_customers','st_jobs','st_leads','st_bills','st_att','st_leave','st_travel','st_kyc','st_loc','st_trail','st_notif','st_audit'];
+  ORDER.concat(Object.keys(ALLD).filter(k=>ORDER.indexOf(k)<0&&k!=='sheetaltrack_data')).forEach(c=>{ const obj=ALLD[c]; if(!obj) return; const ids=Object.keys(obj), label=FULL_LABEL[c]||c; let rows=[]; const kids={};
+    ids.forEach(id=>{ const d=obj[id]||{}; if(rows.length<CAP) rows.push(Object.assign({'ID':id},lxFlat(d,'',{},0)));
+      if(CHILD[c]) Object.keys(d).forEach(f=>{ const a=d[f]; if(Array.isArray(a)&&a.length&&a[0]&&typeof a[0]==='object'){ const L=kids[f]=kids[f]||[]; a.forEach(it=>{ if(L.length<CAP) L.push(Object.assign({'Parent ID':id,'Parent Naam':d.name||d.title||d.customer||d.customerName||''},lxFlat(it,'',{},0))); }); } }); });
+    const nmx=nm('Full_'+label); sheets.push([nmx,rows]); idx.push({'Sheet':nmx,'Kya hai':label+' — har record, har field','Records':ids.length,'Note':ids.length>CAP?'Sirf pehle '+CAP+' Excel me (poora JSON backup me)':''});
+    Object.keys(kids).slice(0,8).forEach(f=>{ const n2=nm(CHILD[c]+'_'+f); sheets.push([n2,kids[f]]); idx.push({'Sheet':n2,'Kya hai':label+' → '+f+' (andar ki list)','Records':kids[f].length,'Note':''}); }); });
+  const sd=ALLD.sheetaltrack_data; if(sd){ const rows=[]; Object.keys(sd).forEach(id=>{ const d=sd[id]||{}; let val=d.value; if(typeof val==='string'&&/^\s*[\[{]/.test(val)){ try{ val=JSON.stringify(JSON.parse(val),(k,v)=>(typeof v==='string'&&/^data:/i.test(v))?'[file]':v); }catch(e){} } rows.push({'Key':id,'Size (KB)':Math.round(String(d.value||'').length/102.4)/10,'Value':String(val==null?'':val).slice(0,30000)}); });
+    const n3=nm('Full_Settings'); sheets.push([n3,rows]); idx.push({'Sheet':n3,'Kya hai':'Settings / Business info / Signatures / poore app ke doc (JSON text)','Records':rows.length,'Note':''});
+    const bz=sd.st_business&&sd.st_business.value; if(bz){ try{ const b=JSON.parse(bz), kv=[]; Object.keys(b).forEach(k=>{ const v=b[k]; if(v&&typeof v==='object'&&!Array.isArray(v)) Object.keys(v).forEach(k2=>{ if(v[k2]!==''&&v[k2]!=null) kv.push({'Setting':k+' › '+k2,'Value':String(typeof v[k2]==='object'?JSON.stringify(v[k2]):lxVal(v[k2])).slice(0,2000)}); }); else if(v!==''&&v!=null) kv.push({'Setting':k,'Value':String(typeof v==='object'?JSON.stringify(v):lxVal(v)).slice(0,2000)}); }); const n4=nm('Full_Business'); sheets.push([n4,kv]); idx.push({'Sheet':n4,'Kya hai':'Business info / settings (padhne layak)','Records':kv.length,'Note':''}); }catch(e){} } }
+  Object.keys(ALLN).forEach(k=>idx.push({'Sheet':'(Excel me nahi)','Kya hai':(FULL_LABEL[k]||k)+' — photo/video ka bhaari data','Records':ALLN[k],'Note':'Sirf JSON backup file me hai'}));
+  return [[nm('A-Z Index'),idx]].concat(sheets); }
+async function totalBackupExcel(ALLD,ALLN,counts){
+  showToast('📊 Total Excel (A se Z) ban rahi hai…'); let dash=[]; try{ dash=liveXlsxSpec(); }catch(e){ console.error('dash',e); }
+  const full=lxTableSpec(lxFullSheets(ALLD,ALLN,counts)), spec=dash.concat(full), fname='sheetaltrack-TOTAL-backup-'+todayStr()+'.xlsx';
+  try{ await lxWriteExcelJS(spec,fname); showToast('✅ Total Excel download ho gayi ('+spec.length+' sheet)'); }
+  catch(e){ console.error('ExcelJS',e); if(typeof XLSX==='undefined') throw e; lxWriteSheetJS(spec,fname); showToast('✅ Total Excel ban gayi (simple format)'); } }
+
 /* ===== v8.0: Recycle Bin — kab delete hua, kisne, Sab Select, ek saath wapas ===== */
 function fmtDT(t){ return t?new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}):'—'; }
 function binItems(){
@@ -1534,12 +1563,12 @@ const FULL_LABEL={sheetaltrack_data:'Settings/Signatures',st_staff:'Staff',st_cu
 async function exportData(){
   if(!firestoreDB){ showToast('Server se connect nahi hai'); return; }
   showToast('Total backup shuru… (bada data ho to 1-2 minute lag sakte hain)');
-  const parts=['{"format":"sheetaltrack-full-v2","app":"SheetalTrack","exportedAt":'+JSON.stringify(new Date().toISOString())+',"collections":{'], counts={}; let first=true, failed=[];
+  const ALLD={}, ALLN={}; const parts=['{"format":"sheetaltrack-full-v2","app":"SheetalTrack","exportedAt":'+JSON.stringify(new Date().toISOString())+',"collections":{'], counts={}; let first=true, failed=[];
   for(const name of FULL_COLLS){
     try{
       showToast('Backup: '+(FULL_LABEL[name]||name)+'…');
       const snap=await firestoreDB.collection(name).get(), obj={}; let n=0; snap.forEach(d=>{ obj[d.id]=d.data(); n++; });
-      counts[name]=n; parts.push((first?'':',')+JSON.stringify(name)+':'+JSON.stringify(obj)); first=false;
+      counts[name]=n; parts.push((first?'':',')+JSON.stringify(name)+':'+JSON.stringify(obj)); first=false; if(name==='st_media'||name==='st_mchunk') ALLN[name]=n; else ALLD[name]=obj;
     }catch(e){ console.error('backup fail',name,e); failed.push(name); }
   }
   parts.push('},"counts":'+JSON.stringify(counts)+',"failed":'+JSON.stringify(failed)+'}');
@@ -1547,7 +1576,7 @@ async function exportData(){
   const blob=new Blob(parts,{type:'application/json'});
   await saveFileCompat(blob,'sheetaltrack-TOTAL-backup-'+todayStr()+'.json');
   markBackup(); auditLog(STATE.session.staffId,STATE.session.name,STATE.session.role,'export','Total Backup');
-  try{ if(typeof XLSX!=='undefined'&&(STATE.session.role==='admin'||STATE.session.role==='subadmin')) setTimeout(()=>{ try{ liveDashboardExcel(); }catch(e){ console.error(e); } },1500); }catch(e){} showToast('Total backup download ho gaya ✅ ('+(counts.st_customers||0)+' customers, '+(counts.st_leads||0)+' leads, '+(counts.st_staff||0)+' staff)');
+  try{ if(STATE.session.role==='admin'||STATE.session.role==='subadmin') setTimeout(()=>{ totalBackupExcel(ALLD,ALLN,counts).catch(e=>{ console.error(e); showToast('⚠️ Total Excel nahi ban payi (JSON backup safe hai): '+(e.message||e)); }); },1200); }catch(e){}
 }
 async function importData(file){ if(!confirm('Restore maujooda data par backup ka data wapas likh dega. Pehle naya Backup Download kar liya? Aage badhein?')) return;
   try{
