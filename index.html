@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.37">
+<meta name="st-build" content="9.9.38">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -386,7 +386,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.37';
+const APP_BUILD='9.9.38';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1292,11 +1292,19 @@ function liveXlsxSpec(){
     due.map((c,i)=>{ const d=ser(String(c.dueDate).slice(0,10)), rw=3+i, dn=d-T, st=dn<-90?'⛔ 3 mahine+ late':dn<-30?'🔴 1–3 mahine late':dn<-7?'🔴 8–30 din late':dn<0?'🟠 1–7 din late':dn===0?'🟣 Aaj due':dn<=7?'🟡 7 din me':dn<=15?'🟢 15 din me':'🔵 aage';
       return [i+1,c.name||'',c.phone||'',c.email||'',String(c.area||''),customerTypeLabel(c.type),c.dueLabel||'',d,{f:'H'+rw+'-TODAY()',v:dn,s:'n'},{f:'IF(I'+rw+'<-90,"⛔ 3 mahine+ late",IF(I'+rw+'<-30,"🔴 1–3 mahine late",IF(I'+rw+'<-7,"🔴 8–30 din late",IF(I'+rw+'<0,"🟠 1–7 din late",IF(I'+rw+'=0,"🟣 Aaj due",IF(I'+rw+'<=7,"🟡 7 din me",IF(I'+rw+'<=15,"🟢 15 din me","🔵 aage")))))))',v:st,s:'td'},ser(c.lastService),c.address||'']; }),['n','td','td','td','td','td','td','date','n','td','date','td']);
   SD.cf.push({ref:'A3:L'+(2+Math.max(due.length,1)),rules:[{f:'$I3<-90',fill:'FFE8B4B4',font:'FF7B1F1F'},{f:'$I3<-30',fill:'FFF4C7C3',font:'FF9C1C1C'},{f:'$I3<-7',fill:'FFF8D5BF',font:'FF9A3412'},{f:'$I3<0',fill:'FFFFE8CC',font:'FF8A4B00'},{f:'$I3=0',fill:'FFE9DDFB',font:'FF5B21B6'},{f:'$I3<=7',fill:'FFFFF4B8',font:'FF7A5C00'},{f:'$I3<=15',fill:'FFDDF3E8',font:'FF166534'}]});
+  /* ===== Telecaller Leads + Raw Data (upload format) ===== */
+  const LH=H.Leads, lc2=n=>LH.indexOf(n), lrows=D.Leads.slice(1).slice().sort((a,b)=>(b[lc2('Lead aayi (Date)')]||0)-(a[lc2('Lead aayi (Date)')]||0));
+  const TL=lst('Telecaller Leads','FF7C3AED','📞 TELECALLER LEADS (filter: Telecaller / Call hui / Customer bana / Area)',['Sr','Telecaller','Customer','Mobile','Area','Call hui','Calls (kul)','Sheet-remark calls','Lead aayi','Aakhri call','Customer bana','Bana (Date)','Group','Repairing','Follow-up'],[6,16,24,14,16,10,10,12,12,12,12,12,10,10,12],
+    lrows.map((r,i)=>[i+1,r[lc2('Telecaller')],r[lc2('Customer')],r[lc2('Mobile')],r[lc2('Area')],r[lc2('Call hui')],r[lc2('Calls (kul)')],r[lc2('Sheet-remark calls')],r[lc2('Lead aayi (Date)')],r[lc2('Aakhri call (Date)')],r[lc2('Customer bana')],r[lc2('Bana (Date)')],r[lc2('Group (AMC/Single)')],r[lc2('Repairing')],r[lc2('Follow-up (Date)')]]),['n','td','td','td','td','td','n','n','date','date','td','date','td','td','date']);
+  TL.cf.push({ref:'A3:O'+(2+Math.max(lrows.length,1)),rules:[{f:'AND($F3="Nahi",$K3="Nahi",ISNUMBER($O3),$O3<=TODAY())',fill:'FFFFE0B2',font:'FF8A4B00'},{f:'$K3="Haan"',fill:'FFDDF3E8',font:'FF166534'}]});
+  const CH=H.Customers, cc2=n=>CH.indexOf(n), crows=D.Customers.slice(1).slice().sort((a,b)=>(b[cc2('Bana (Date)')]||0)-(a[cc2('Bana (Date)')]||0));
+  lst('Raw Data','FF5B8FA3','🗂 RAW DATA — app me upload wala format (Date, Customer, Product, Address1-3, Area, Mobile No, Resedential Tel No)',['Date','Customer','Product','Address1','Address2','Address3','Area','Mobile No','Resedential Tel No'],[12,26,24,28,24,24,16,15,16],
+    crows.map(r=>{ const tk=String(r[cc2('Address')]||'').split(/\s*,\s*/).filter(Boolean), n=tk.length, k=Math.ceil(n/3)||1; return [r[cc2('Bana (Date)')],r[cc2('Naam')],[r[cc2('AC Brand')],r[cc2('AC Model')]].filter(Boolean).join(' '),tk.slice(0,k).join(', '),tk.slice(k,2*k).join(', '),tk.slice(2*k).join(', '),r[cc2('Area')],r[cc2('Phone')],r[cc2('Phone 2')]]; }),['date','td','td','td','td','td','td','td','td']);
   /* ===== data sheets ===== */
   const dateCols={Customers:['AMC Shuru','AMC Khatam','Last Service','Agli Due Date','Bana (Date)'],Jobs:['Tarikh','Bani (Date)','Complete (Date)'],Staff:['Team mein aaya'],Attendance:['Tarikh'],Leads:['Lead aayi (Date)','Aakhri call (Date)','Bana (Date)','Follow-up (Date)'],Calls:['Tarikh']};
   Object.keys(D).forEach(n=>{ const rows=D[n], dc=(dateCols[n]||[]).map(h=>rows[0].indexOf(h)), sh=sheet(n,'FF7F7F7F',{freeze:{r:1},grid:true}); sh.cols=rows[0].map((h,i)=>Math.min(36,Math.max(String(h).length+3,...rows.slice(1,120).map(x=>String(x[i]==null?'':x[i]).length+2))));
     rows.forEach((x,ri)=>x.forEach((c,ci)=>{ if(ri===0) put(sh,1,ci+1,c,'th'); else if(c!==''&&c!==null){ put(sh,ri+1,ci+1,{v:c,s:dc.indexOf(ci)>-1?'date':(typeof c==='number'?'n':'td')}); } })); sh.filter={r:1,c1:1,c2:rows[0].length,r2:Math.max(rows.length,2)}; });
-  const order=['Dashboard','Technician Report','Caller Report','Customer Report','Completed Report','Pending Report','Service Due Report','Customers','Jobs','Staff','Attendance','Leads','Calls','Lists'];
+  const order=['Dashboard','Technician Report','Caller Report','Customer Report','Completed Report','Pending Report','Service Due Report','Telecaller Leads','Raw Data','Customers','Jobs','Staff','Attendance','Leads','Calls','Lists'];
   spec.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)); return spec;
 }
 function lxLoadExcelJS(){ return new Promise((res,rej)=>{ if(window.ExcelJS) return res(window.ExcelJS); const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=()=>window.ExcelJS?res(window.ExcelJS):rej(new Error('ExcelJS nahi mili')); s.onerror=()=>rej(new Error('ExcelJS load nahi hui')); document.head.appendChild(s); setTimeout(()=>rej(new Error('ExcelJS timeout')),20000); }); }
@@ -1459,6 +1467,47 @@ async function totalBackupExcel(ALLD,ALLN,counts){
   const full=lxTableSpec(lxFullSheets(ALLD,ALLN,counts)), spec=dash.concat(full), fname='sheetaltrack-TOTAL-backup-'+todayStr()+'.xlsx';
   try{ await lxWriteExcelJS(spec,fname); showToast('✅ Total Excel download ho gayi ('+spec.length+' sheet)'); }
   catch(e){ console.error('ExcelJS',e); if(typeof XLSX==='undefined') throw e; lxWriteSheetJS(spec,fname); showToast('✅ Total Excel ban gayi (simple format)'); } }
+
+
+/* ===== v9.9.38: Calling hub (nav tab) — Telecaller ka sab kuch + Due Service, professional filters ===== */
+function clPerRange(per){ const n=new Date(), d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(), D=864e5;
+  if(per==='today') return [d0,d0+D]; if(per==='yest') return [d0-D,d0]; if(per==='week') return [d0-6*D,d0+D]; if(per==='month') return [new Date(n.getFullYear(),n.getMonth(),1).getTime(),d0+D]; return [0,d0+D]; }
+function renderCalling(){
+  if(!STATE.session||(STATE.session.role!=='admin'&&STATE.session.role!=='subadmin')) return '';
+  const tab=STATE.clTab||'tel', pill=(k,l)=>`<button class="tabbtn ${tab===k?'active':''}" data-clf-tab="${k}">${l}</button>`;
+  return `<div class="section-title">📞 Calling</div><div class="tabbar">${pill('tel','📞 Telecaller')}${pill('due','⏰ Due Service')}</div>`+(tab==='due'?clDueHtml():clTelHtml()); }
+function clSel(k,lab,opts,cur){ return `<div class="field" style="margin:0;"><label>${lab}</label><select data-clf="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`; }
+function clTelHtml(){
+  const t=todayStr(), tcs=(STATE.staff||[]).filter(x=>x.role==='telecaller'||(STATE.leads||[]).some(l=>l.assignedTo===x.id)), per=STATE.clPer||'today', tc=STATE.clTc||'', st=STATE.clSt||'all', area=STATE.clArea||'', q=String(STATE.clQ||'').trim().toLowerCase();
+  const [a,b]=clPerRange(per), cs=callStats(a,b), perLbl={today:'Aaj',yest:'Kal',week:'Pichhle 7 din',month:'Is mahine',all:'Sab'}[per];
+  const all=(STATE.leads||[]).filter(l=>!l.dismissed), mine=tc?all.filter(l=>l.assignedTo===tc):all, open=l=>!l.called&&!l.convertedJobId&&!l.doneCustId, conv=l=>!!(l.convertedJobId||l.doneCustId);
+  const stP={all:()=>true,baaki:open,called:l=>l.called&&!conv(l),fu:l=>open(l)&&l.followUpDate&&l.followUpDate<=t,conv:conv}[st]||(()=>true);
+  const areas=[...new Set(mine.map(l=>String(l.area||'').trim()).filter(Boolean))].sort();
+  const list=mine.filter(stP).filter(l=>!area||String(l.area||'').trim()===area).filter(l=>!q||(String(l.customer||'')+' '+(l.mobile||'')+' '+(l.area||'')+' '+((l.remarks||[]).join(' '))).toLowerCase().indexOf(q)>-1)
+    .sort((x,y)=>(y.updAt||y.createdAt||0)-(x.updAt||x.createdAt||0));
+  const rowsOf=id=>cs.rows.filter(r=>!id||r.id===id), calls=rowsOf(tc).reduce((n,r)=>n+(r.calls||0),0);
+  let sheetN=0; mine.forEach(l=>(l.callLog||[]).forEach(x=>{ if(x.out==='sheet'&&x.t>=a&&x.t<b) sheetN++; }));
+  const MD=myDataStats(tc), tile=(v,l,col,k)=>`<div class="stat-card" ${k?`data-clf-st="${k}" style="cursor:pointer;${st===k?'outline:2px solid var(--teal);':''}"`:''}><div class="stat-num" style="color:${col||'var(--ink)'}">${v}</div><div class="stat-label">${l}</div></div>`;
+  const trs=tcs.map(x=>{ const ls=all.filter(l=>l.assignedTo===x.id), r=cs.rows.find(y=>y.id===x.id)||{calls:0}, m=myDataStats(x.id); return {x,n:ls.length,baaki:ls.filter(open).length,calls:r.calls||0,bane:m.total,fu:ls.filter(l=>open(l)&&l.followUpDate&&l.followUpDate<=t).length}; }).sort((p,q2)=>q2.calls-p.calls||q2.n-p.n);
+  const shown=STATE.clShown||40, last=STATE.crSyncAt?new Date(STATE.crSyncAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}):'abhi nahi hua';
+  return `<div class="card" style="padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔎 Filter</div>${(tc||st!=='all'||area||q)?'<button class="mini-btn" data-act="clclear" style="flex:none;">✖ Saaf karein</button>':''}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">${clSel('clTc','Telecaller',[['','Sab telecaller']].concat(tcs.map(x=>[x.id,x.name])),tc)}${clSel('clPer','Calls ka samay',[['today','Aaj'],['yest','Kal'],['week','Pichhle 7 din'],['month','Is mahine'],['all','Sab']],per)}
+      ${clSel('clSt','Lead status',[['all','Sab'],['baaki','Call baaki'],['called','Call hui'],['fu','Follow-up due'],['conv','Customer bana']],st)}${clSel('clArea','Area',[['','Sab area']].concat(areas.map(x=>[x,x])),area)}</div>
+      <div class="field" style="margin:8px 0 0;"><label>Naam / Mobile / Remark dhoondhein</label><input data-clf="clQ" value="${esc(STATE.clQ||'')}" placeholder="Enter dabayein"></div></div>
+    <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">${tc?esc((tcs.find(x=>x.id===tc)||{}).name||''):'Sab telecaller'} — ${perLbl}</div>
+      <div class="stat-grid">${tile(calls,'📞 Calls '+perLbl,'var(--teal)')}${tile(mine.length,'Kul leads','','all')}${tile(mine.filter(open).length,'Call baaki','#b45309','baaki')}${tile(mine.filter(l=>open(l)&&l.followUpDate&&l.followUpDate<=t).length,'⏰ Follow-up due','#c0392b','fu')}${tile(sheetN,'Sheet-remark calls')}${tile(MD.total,'Customer bane','var(--green)','conv')}${tile(MD.amc,'AMC')}${tile(MD.single,'Single')}${tile(MD.rep,'Repairing (alag)','#c0392b')}</div>
+      <div class="row-between" style="margin-top:8px;"><div class="item-sub" style="margin:0;">Aakhri sheet sync: ${last}</div><button class="mini-btn" data-act="crsync" style="flex:none;">🔄 Sheets abhi sync</button></div></div>
+    <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">Telecaller-wise (dabane par filter lagega)</div><div style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;border-collapse:collapse;"><tr style="color:var(--muted);text-align:right;"><td style="text-align:left;">Naam</td><td>Leads</td><td>Baaki</td><td>Calls</td><td>Bane</td><td>F-up</td></tr>${trs.map(r=>`<tr data-clf-tc="${r.x.id}" style="border-top:1px solid var(--border);text-align:right;cursor:pointer;${tc===r.x.id?'background:var(--sky-pale);':''}"><td style="text-align:left;padding:7px 0;"><b>${esc(r.x.name)}</b></td><td>${r.n}</td><td>${r.baaki}</td><td><b>${r.calls}</b></td><td>${r.bane}</td><td style="color:${r.fu?'#c0392b':'inherit'}">${r.fu}</td></tr>`).join('')||'<tr><td>Koi telecaller nahi</td></tr>'}</table></div></div>
+    <div class="section-title" style="margin-top:14px;">Leads (${list.length})</div>${list.slice(0,shown).map(adminLeadCard).join('')||'<div class="card"><div class="item-sub">Is filter me koi lead nahi</div></div>'}${list.length>shown?`<button class="ghost-btn" data-act="clmore">+${list.length-shown} aur dikhao</button>`:''}
+    <details style="margin-top:14px;"><summary class="item-name" style="cursor:pointer;">📋 Call Report (roz ki calls, poora)</summary>${callReportHtml()}</details>`; }
+function clDueHtml(){
+  const per=STATE.remPer||'', list=remPool().filter(c=>areaMatch(c,STATE.remArea)).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))), shown=STATE.clShown||40;
+  return `${remPerCountsHtml()}${remPerSelectHtml()}${areaSelectHtml('remAreaSel',STATE.remArea||'',remPool())}${remProHtml()}
+    <div class="row-between" style="margin:10px 0 6px;"><div class="section-title" style="margin:0;">Due list (${list.length})</div><button class="mini-btn primary" data-navto="reminders" style="flex:none;">Poori screen / calls ›</button></div>
+    ${list.slice(0,shown).map(c=>{ const d=daysUntil(c.dueDate), tone=remTone(d), tel=waNum(c.phone); return `<div class="card" style="border-left:5px solid ${tone[0]};padding:10px 12px;"><div class="row-between"><div data-viewcust="${c.id}" style="cursor:pointer;min-width:0;"><div class="item-name">${esc(c.name||'')}</div><div class="item-sub" style="margin:2px 0 0;">${esc(String(c.area||''))} · ${esc(c.dueLabel||'')} · ${esc(fmtDate(c.dueDate))}</div></div><div style="text-align:right;flex:none;"><span class="pill" style="background:${tone[0]}1f;color:${tone[0]};font-weight:700;">${tone[1]}</span>${tel?`<div style="margin-top:6px;"><a class="mini-btn primary" href="tel:+${tel}" style="text-decoration:none;">📞 Call</a></div>`:''}</div></div></div>`; }).join('')||'<div class="card"><div class="item-sub">Is filter me koi due nahi</div></div>'}
+    ${list.length>shown?`<button class="ghost-btn" data-act="clmore">+${list.length-shown} aur dikhao</button>`:''}`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-clf-tab],[data-clf-st],[data-clf-tc]'); if(!t) return;
+  if(t.dataset.clfTab){ STATE.clTab=t.dataset.clfTab; STATE.clShown=40; } else if(t.dataset.clfSt){ STATE.clSt=(STATE.clSt===t.dataset.clfSt?'all':t.dataset.clfSt); STATE.clShown=40; } else if(t.dataset.clfTc){ STATE.clTc=(STATE.clTc===t.dataset.clfTc?'':t.dataset.clfTc); STATE.clShown=40; } render(); });
 
 /* ===== v8.0: Recycle Bin — kab delete hua, kisne, Sab Select, ek saath wapas ===== */
 function fmtDT(t){ return t?new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}):'—'; }
@@ -4210,8 +4259,8 @@ function bindLoginEvents(){
 /* ============ App shell ============ */
 function navItemsFor(role){
   if(officeMobile()) return [{v:'mhome',ic:'🏠',label:'Home'},{v:'mattend',ic:'📅',label:'Attend.'},{v:'mprofile',ic:'👤',label:'Profile'}];
-  if(role==='admin') return [{v:'dashboard',ic:'🏠',label:'Home'},{v:'customers',ic:'🛡️',label:'AMC'},{v:'jobs',ic:'🧾',label:'Jobs'},{v:'money',ic:'💰',label:'Kamai'},{v:'stock',ic:'📦',label:'Stock'},{v:'leads',ic:'📇',label:'Leads'},{v:'staff',ic:'🧑‍🔧',label:'Team'},{v:'map',ic:'📍',label:'Map'},{v:'settings',ic:'⚙️',label:'Settings'}];
-  if(role==='subadmin') return [{v:'dashboard',ic:'🏠',label:'Home'},{v:'customers',ic:'🛡️',label:'AMC'},{v:'jobs',ic:'🧾',label:'Jobs'},{v:'stock',ic:'📦',label:'Stock'},{v:'leads',ic:'📇',label:'Leads'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'map',ic:'📍',label:'Map'},{v:'settings',ic:'⚙️',label:'Settings'}];
+  if(role==='admin') return [{v:'dashboard',ic:'🏠',label:'Home'},{v:'customers',ic:'🛡️',label:'AMC'},{v:'jobs',ic:'🧾',label:'Jobs'},{v:'money',ic:'💰',label:'Kamai'},{v:'stock',ic:'📦',label:'Stock'},{v:'leads',ic:'📇',label:'Leads'},{v:'calling',ic:'📞',label:'Calling'},{v:'staff',ic:'🧑‍🔧',label:'Team'},{v:'map',ic:'📍',label:'Map'},{v:'settings',ic:'⚙️',label:'Settings'}];
+  if(role==='subadmin') return [{v:'dashboard',ic:'🏠',label:'Home'},{v:'customers',ic:'🛡️',label:'AMC'},{v:'jobs',ic:'🧾',label:'Jobs'},{v:'stock',ic:'📦',label:'Stock'},{v:'leads',ic:'📇',label:'Leads'},{v:'calling',ic:'📞',label:'Calling'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'map',ic:'📍',label:'Map'},{v:'settings',ic:'⚙️',label:'Settings'}];
   if(role==='telecaller') return [{v:'tdash',ic:'📊',label:'Dashboard'},{v:'leads',ic:'📇',label:'Leads'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'settings',ic:'⚙️',label:'Profile'}];
   return [{v:'techhome',ic:'🏠',label:'Home'},{v:'myjobs',ic:'🛠️',label:'My Jobs'},{v:'attendance',ic:'📅',label:'Attend.'},{v:'settings',ic:'⚙️',label:'Profile'}];
 }
@@ -4232,6 +4281,7 @@ function renderShell(){
   else if(STATE.view==='help') body=helpHtml();
   else if(STATE.view==='refer') body=referHtml();
   else if(STATE.view==='tdash') body=STATE.session.role==='telecaller'?renderTelecallerDash():renderDashboard();
+  else if(STATE.view==='calling') body=renderCalling();
   else if(STATE.view==='customerProfile') body=renderCustomerProfile();
   else if(STATE.view==='jobs') body=renderJobs();
   else if(STATE.view==='money') body=renderMoney();
@@ -4479,8 +4529,19 @@ function remTone(d){ if(d<-90) return ['#7b1f1f','⛔ '+(Math.round(-d/30))+' ma
 function remPerPass(c,per){ if(!per) return true; const d0=String(c.dueDate||'').slice(0,10); if(!d0) return false; const d=daysUntil(d0), t=todayStr();
   switch(per){ case 'today': return d===0; case 'week': return d>=0&&d<=7; case 'late7': return d<0&&d>=-7; case 'late30': return d<-7&&d>=-30; case 'late90': return d<-30&&d>=-90; case 'late90p': return d<-90; case 'lateall': return d<0;
     case 'month': return d0.slice(0,7)===t.slice(0,7); case 'year': return d0.slice(0,4)===t.slice(0,4); default: return true; } }
-function remPool(){ const per=STATE.remPer||''; return getAllDueCustomers(!!per).filter(c=>remPerPass(c,per)); }
-function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)), per=STATE.remPer||'';
+function remExtraPass(c){ const t=STATE.remType||'', b=STATE.remBrand||'', tc=STATE.remTc||'', q=String(STATE.remQ||'').trim().toLowerCase();
+  if(t==='amc'&&c.type!=='amc') return false; if(t==='onetime'&&c.type==='amc') return false; if(b&&String(c.brand||'')!==b) return false;
+  if(tc){ const v=String(c.leadTelecaller||''); if(tc==='__none__'?v!=='':v!==tc) return false; }
+  if(q&&(String(c.name||'')+' '+(c.phone||'')+' '+(c.phone2||'')+' '+(c.area||'')+' '+(c.address||'')).toLowerCase().indexOf(q)<0) return false; return true; }
+function remPool(){ const per=STATE.remPer||''; return getAllDueCustomers(!!per).filter(c=>remPerPass(c,per)).filter(remExtraPass); }
+function remProHtml(){
+  const w=getAllDueCustomers(true), br=[...new Set(w.map(c=>String(c.brand||'').trim()).filter(Boolean))].sort(), tc=[...new Set(w.map(c=>String(c.leadTelecaller||'').trim()).filter(Boolean))].sort(), sel=(k,lab,opts,cur)=>`<div class="field" style="margin:0;"><label>${lab}</label><select data-clf="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
+  const on=(STATE.remType||STATE.remBrand||STATE.remTc||STATE.remQ)?true:false;
+  return `<div class="card" style="padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔎 Filter</div>${on?'<button class="mini-btn" data-act="remproclear" style="flex:none;">✖ Saaf karein</button>':''}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">${sel('remType','Customer type',[['','Sab'],['amc','AMC'],['onetime','One-time / Single']],STATE.remType||'')}${sel('remBrand','AC Brand',[['','Sab brand']].concat(br.map(x=>[x,x])),STATE.remBrand||'')}${sel('remTc','Telecaller',[['','Sab'],['__none__','Koi nahi']].concat(tc.map(x=>[x,x])),STATE.remTc||'')}
+    <div class="field" style="margin:0;"><label>Naam / Phone / Area dhoondhein</label><input data-clf="remQ" value="${esc(STATE.remQ||'')}" placeholder="Enter dabayein"></div></div></div>`; }
+document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.clf){ STATE[t.dataset.clf]=t.value; STATE.remShown=50; STATE.clShown=40; render(); } });
+function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)).filter(remExtraPass), per=STATE.remPer||'';
   const chip=(k,l,col)=>{ const n=w.filter(c=>remPerPass(c,k)).length; return `<div data-remper="${k}" style="cursor:pointer;flex:1 1 30%;min-width:84px;background:var(--surface);border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:7px 8px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.1;">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`; };
   return `<div class="card" style="padding:10px;"><div class="item-name" style="font-size:14px;margin-bottom:6px;">📊 Service Due Dashboard</div>
     <div class="item-sub" style="margin:0 0 4px;font-weight:700;">Late</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${chip('late90p','3 mahine+ late','#7b1f1f')}${chip('late90','1–3 mahine late','#c0392b')}${chip('late30','8–30 din late','#d9480f')}${chip('late7','1–7 din late','#e8820c')}</div>
@@ -4554,7 +4615,7 @@ function renderReminders(){
     <div class="row-between sticky-back"><button class="ghost-btn" style="width:auto;padding:8px 14px;margin-top:0;" data-navto="dashboard">‹ Wapas</button></div>
     <div class="section-title">Due Service — Customer Calls</div>
     ${focusBannerHtml('late','soon')}
-    ${remPerCountsHtml()}${remPerSelectHtml()}
+    ${remPerCountsHtml()}${remPerSelectHtml()}${remProHtml()}
     <div style="display:flex;gap:6px;margin-bottom:10px;">${tile(n.all,'Kul due','all','var(--teal)')}${tile(n.today,'Aaj call','today','#c0392b')}${tile(n.new,'Call baaki','new','#a8741a')}${tile(n.booked,'Booked','booked','#2e9e6b')}</div>
     ${areaSelectHtml('remAreaSel',STATE.remArea||'',remPool())}
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;">${tabs.map(([k,l])=>`<button class="mini-btn ${f===k?'primary':''}" data-remf="${k}" style="flex:none;white-space:nowrap;">${l} (${n[k]})</button>`).join('')}</div>
@@ -6527,6 +6588,9 @@ function bindShellEvents(){
     else if(act==='nlog'){ if(STATE.session.role!=='admin') return; activeModal={type:'loginLog',data:{}}; loadLoginLog(); render(); }
     else if(act==='remnote'){ if(isMoneyRole()){ activeModal={type:'remNote',data:{id}}; render(); } }
     else if(act==='rembulk'){ STATE.remBulkOpen=!STATE.remBulkOpen; render(); }
+    else if(act==='remproclear'){ STATE.remType='';STATE.remBrand='';STATE.remTc='';STATE.remQ=''; STATE.remShown=50; render(); }
+    else if(act==='clclear'){ STATE.clTc='';STATE.clSt='all';STATE.clArea='';STATE.clQ=''; STATE.clShown=40; render(); }
+    else if(act==='clmore'){ STATE.clShown=(STATE.clShown||40)+40; render(); }
     else if(act==='remautoopen'){ STATE.remAutoOpen=!STATE.remAutoOpen; render(); }
     else if(act==='remcfgsave'){ await remCfgSave(); }
     else if(act==='remapisend'){ await remApiSend(); }
