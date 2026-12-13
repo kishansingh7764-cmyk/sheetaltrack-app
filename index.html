@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.56">
+<meta name="st-build" content="9.9.57">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -26,7 +26,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
 <script>if(!(window.firebase&&firebase.firestore)){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-app-compat.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-firestore-compat.min.js"><\/script>');}</script>
 <script>if(!(window.firebase&&firebase.auth)){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-auth-compat.min.js"><\/script>');}</script>
-<style>
+<style>html,body{overscroll-behavior-y:contain}
 :root{
   --bg:#EEF5F6; --surface:#FFFFFF; --ink:#0D2A30; --ink-soft:#4C6A70; --ink-faint:#8FA6AB;
   --teal:#0F5C6E; --teal-deep:#0A2E38; --frost:#17B6CE; --frost-pale:#DBF3F7;
@@ -391,7 +391,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.56';
+const APP_BUILD='9.9.57';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -7434,6 +7434,18 @@ function paintCustSuggest(){
 function val(id){ const el=document.getElementById(id); return el?el.value.trim():''; }
 
 /* ============ Boot ============ */
+
+/* v9.9.57: Pull-to-refresh (upar se neeche kheenchkar refresh) — ek hi baar me, saaf indicator ke saath */
+(function(){
+  let y0=0,dy=0,on=false,ind=null,busyR=false;
+  const TH=80;
+  const mk=()=>{ if(ind) return ind; ind=document.createElement('div'); ind.style.cssText='position:fixed;top:0;left:50%;transform:translate(-50%,-60px);z-index:99997;background:#0C4352;color:#fff;border-radius:0 0 18px 18px;padding:9px 18px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;transition:transform .15s;'; document.body.appendChild(ind); return ind; };
+  const blocked=t=>{ if(activeModal) return true; for(let e=t;e&&e!==document.body;e=e.parentElement){ const tg=e.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return true; if(e.classList&&(e.classList.contains('leaflet-container')||e.classList.contains('modal')||e.classList.contains('modal-overlay'))) return true; const cs=getComputedStyle(e); if((cs.overflowY==='auto'||cs.overflowY==='scroll')&&e.scrollHeight>e.clientHeight&&e.scrollTop>0) return true; } return false; };
+  document.addEventListener('touchstart',e=>{ if(busyR||e.touches.length!==1){ on=false; return; } const sc=document.scrollingElement||document.documentElement; if(sc.scrollTop>0||window.scrollY>0||blocked(e.target)){ on=false; return; } y0=e.touches[0].clientY; dy=0; on=true; },{passive:true});
+  document.addEventListener('touchmove',e=>{ if(!on) return; const d=e.touches[0].clientY-y0; if(d<=0){ dy=0; if(ind) ind.style.transform='translate(-50%,-60px)'; return; } const sc=document.scrollingElement||document.documentElement; if(sc.scrollTop>0){ on=false; return; } dy=d*0.5; const i=mk(); i.textContent=dy>=TH/1.0?'⬇️ Chhodo — refresh hoga':'⬇️ Neeche kheencho'; i.style.transform='translate(-50%,'+(Math.min(dy,TH+20)-60)+'px)'; },{passive:true});
+  document.addEventListener('touchend',()=>{ if(!on) return; on=false; if(dy>=TH&&!busyR){ busyR=true; const i=mk(); i.textContent='🔄 Refresh ho raha hai…'; i.style.transform='translate(-50%,0)'; setTimeout(()=>{ try{ const u=new URL(location.href); u.searchParams.set('r',Date.now()); location.replace(u.toString()); }catch(e){ location.reload(); } },250); } else if(ind){ ind.style.transform='translate(-50%,-60px)'; } dy=0; });
+  document.addEventListener('touchcancel',()=>{ on=false; dy=0; if(ind) ind.style.transform='translate(-50%,-60px)'; });
+})();
 if('serviceWorker' in navigator){
   navigator.serviceWorker.getRegistrations().then(regs=>{ regs.forEach(reg=>reg.unregister()); }).catch(()=>{});
 }
