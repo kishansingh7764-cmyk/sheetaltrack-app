@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.60">
+<meta name="st-build" content="9.9.61">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -385,13 +385,14 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 .ec-bar.cur{opacity:1}.ec-val{font-size:10.5px;color:#4b5b63;min-height:13px}.ec-lbl{font-size:11px;color:#6b7a82}
 .toolrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}.toolrow>*{margin:0!important}.toolrow>.card{flex:1 1 100%}.toolrow .field{flex:none}
 .oddfull>:last-child:nth-child(odd){grid-column:1/-1}
+.jtgrid{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px}.jtgrid .tabbtn{font-size:11.5px;padding:7px 2px;line-height:1.25;text-align:center;white-space:normal}.jstat .stat-card{padding:10px 8px}.jstat .stat-num{font-size:20px}.jstat .stat-label{font-size:11px;line-height:1.25}
 </style>
 </head>
 <body>
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.60';
+const APP_BUILD='9.9.61';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -5162,11 +5163,11 @@ function renderJobs(){
   } else body=shown.map(jobCardCompact).join('');
   if(list.length>lim) body+=`<button class="ghost-btn" data-act="jobsmore" style="margin-top:10px;">Aur dikhayein (${list.length-lim} baaki)</button>`;
   const cnt=t=>jobsForTab(base,t).length;
-  const tabs=DJ?`<div class="row-between" style="margin-bottom:10px;"><div class="pill pill-sky">${DAYJ_LBL[DJ]} (${list.length})</div><button class="mini-btn" style="flex:none;padding:6px 12px;" data-v9="dayclear">Clear ✕</button></div>`:(filt||FJ)?focusBannerHtml('unassigned','todayjobs'):`<div class="tabbar">${JT_TABS.map(t=>`<button class="tabbtn ${t[0]===tab?'active':''}" data-act="jobtab" data-tab="${t[0]}">${t[1]} (${cnt(t[0])})</button>`).join('')}</div>`;
+  const tabs=DJ?`<div class="row-between" style="margin-bottom:10px;"><div class="pill pill-sky">${DAYJ_LBL[DJ]} (${list.length})</div><button class="mini-btn" style="flex:none;padding:6px 12px;" data-v9="dayclear">Clear ✕</button></div>`:(filt||FJ)?focusBannerHtml('unassigned','todayjobs'):`<div class="tabbar jtgrid">${JT_TABS.map(t=>`<button class="tabbtn ${t[0]===tab?'active':''}" data-act="jobtab" data-tab="${t[0]}"><span>${t[1]}</span><b style="display:block;font-size:14px;">${cnt(t[0])}</b></button>`).join('')}</div>`;
   const tsel=`<div class="field" style="margin:0 0 10px;"><select id="jobTechFilter"><option value="">👷 Sab technician</option>${techs.map(t=>`<option value="${t.id}" ${tf===t.id?'selected':''}>${esc(t.name)} (${STATE.jobs.filter(j=>j.assignedTo===t.id&&jobIsOpen(j)).length} baaki)</option>`).join('')}<option value="__none" ${tf==='__none'?'selected':''}>🔴 Jo kisi ko assign nahi</option></select></div>`;
   return `
     ${filt?`<div class="row-between" style="margin-bottom:12px;"><div class="pill pill-sky">Filter: ${statusLabel(filt)}${per&&perL[per]?' · '+perL[per]:''}</div><button class="mini-btn" style="flex:none;padding:6px 12px;" id="clearJobFilterBtn">Clear ✕</button></div>`:''}
-    ${(()=>{ const o=base.filter(jobIsOpen), pr=base.filter(jobPriority).length, ds=base.filter(j=>j.status==='done'), amt=isMoneyRole()?ds.reduce((x,j)=>x+(Number(j.amount)||0),0):0; return `<div class="stat-grid" style="margin-bottom:10px;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));"><div class="stat-card"><div class="stat-num">${base.length}</div><div class="stat-label">Kul Jobs</div></div><div class="stat-card"><div class="stat-num" style="color:var(--amber);">${o.length}</div><div class="stat-label">Baaki</div></div><div class="stat-card"><div class="stat-num" style="color:var(--green);">${ds.length}</div><div class="stat-label">Complete${amt?' · '+rupee(amt):''}</div></div>${pr?`<div class="stat-card" style="background:#fdecea;border:1px solid #c0392b;"><div class="stat-num" style="color:#c0392b;">${pr}</div><div class="stat-label">🔥 Priority</div></div>`:''}</div>`; })()}
+    ${(()=>{ const o=base.filter(jobIsOpen), pr=base.filter(jobPriority).length, ds=base.filter(j=>j.status==='done'), amt=isMoneyRole()?ds.reduce((x,j)=>x+(Number(j.amount)||0),0):0; return `<div class="stat-grid jstat" style="margin-bottom:10px;grid-template-columns:repeat(${pr?4:3},1fr);gap:6px;"><div class="stat-card"><div class="stat-num">${base.length}</div><div class="stat-label">Kul Jobs</div></div><div class="stat-card"><div class="stat-num" style="color:var(--amber);">${o.length}</div><div class="stat-label">Baaki</div></div><div class="stat-card"><div class="stat-num" style="color:var(--green);">${ds.length}</div><div class="stat-label">Complete${amt?' · '+rupee(amt):''}</div></div>${pr?`<div class="stat-card" style="background:#fdecea;border:1px solid #c0392b;"><div class="stat-num" style="color:#c0392b;">${pr}</div><div class="stat-label">🔥 Priority</div></div>`:''}</div>`; })()}
     ${isMoneyRole()||STATE.session.role==='subadmin'?`<div class="card-actions" style="margin:0 0 10px;"><button class="mini-btn primary" data-v9="compnew">📢 Nayi Complaint</button><button class="mini-btn" data-v9="cancelrep">✖ Cancel / Nahi gaya report</button></div>`:''}
     ${DJ?'':jobLateWarnHtml()}${tabs}${tsel}${areaSelectHtml('jobAreaSel',jar,[...new Set(STATE.jobs.map(j=>j.customerId))].map(id=>jcm.get(id)).filter(Boolean))}
     <div class="section-title">${filt?'Jobs':(JT_TABS.find(t=>t[0]===tab)||[0,'Jobs'])[1]} (${list.length})</div>
