@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.57">
+<meta name="st-build" content="9.9.60">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -26,7 +26,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
 <script>if(!(window.firebase&&firebase.firestore)){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-app-compat.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-firestore-compat.min.js"><\/script>');}</script>
 <script>if(!(window.firebase&&firebase.auth)){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.0/firebase-auth-compat.min.js"><\/script>');}</script>
-<style>html,body{overscroll-behavior-y:contain}
+<style>html,body{overscroll-behavior-y:contain;overflow-x:clip;max-width:100vw}.card,.item-name,.item-sub,.row-between>div{overflow-wrap:anywhere;min-width:0}.row-between>div{min-width:0}
 :root{
   --bg:#EEF5F6; --surface:#FFFFFF; --ink:#0D2A30; --ink-soft:#4C6A70; --ink-faint:#8FA6AB;
   --teal:#0F5C6E; --teal-deep:#0A2E38; --frost:#17B6CE; --frost-pale:#DBF3F7;
@@ -391,7 +391,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.57';
+const APP_BUILD='9.9.60';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1310,7 +1310,7 @@ function liveXlsxSpec(){
   const pend=jr.filter(r=>['Pending','Chal rahi','Hold'].indexOf(r[jc('Status')])>-1).sort((a,b)=>(a[jc('Tarikh')]||99999)-(b[jc('Tarikh')]||99999)); const PS=lst('Pending Report','FF E8820C'.replace(' ',''),'⏳ PENDING REPORT (late din live: aaj ki date se)',['Sr','Tarikh','Late (din)','Customer','Phone','Job','Type','Status','Technician','Complaint'],[6,12,10,24,14,26,11,12,16,11],
     pend.map((r,i)=>{ const d=r[jc('Tarikh')], rw=3+i; return [i+1,d,d===''||d===undefined?'':{f:'MAX(0,TODAY()-B'+rw+')',v:Math.max(0,T-d),s:'n'},r[jc('Customer')],r[jc('Phone')],r[jc('Job')],r[jc('Type')],r[jc('Status')],r[jc('Technician')],r[jc('Complaint')]]; }),['n','date','n','td','td','td','td','td','td','td']);
   PS.cf.push({ref:'A3:J'+(2+Math.max(pend.length,1)),rules:[{f:'$C3>=7',fill:'FFF4B6B6',font:'FF7B1F1F'},{f:'$C3>=1',fill:'FFFFE0B2',font:'FF8A4B00'}]});
-  const due=[]; try{ getAllDueCustomers(true).forEach(c=>due.push(c)); }catch(e){} due.sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate)));
+  const due=[]; try{ getAllDueCustomers(true).forEach(c=>due.push(c)); }catch(e){} due.sort((a,b)=>dueCmpDays(daysUntil(a.dueDate),daysUntil(b.dueDate)));
   const SD=lst('Service Due Report','FFC0392B','⏰ SERVICE DUE REPORT (rang + din live — aaj ki date se)',['Sr','Customer','Phone','Email','Area','Type','Kaunsi service','Agli Due Date','Din (− = late)','Status','Last Service','Address'],[6,24,14,22,16,10,26,13,12,20,13,36],
     due.map((c,i)=>{ const d=ser(String(c.dueDate).slice(0,10)), rw=3+i, dn=d-T, st=dn<-90?'⛔ 3 mahine+ late':dn<-30?'🔴 1–3 mahine late':dn<-7?'🔴 8–30 din late':dn<0?'🟠 1–7 din late':dn===0?'🟣 Aaj due':dn<=7?'🟡 7 din me':dn<=15?'🟢 15 din me':'🔵 aage';
       return [i+1,c.name||'',c.phone||'',c.email||'',String(c.area||''),customerTypeLabel(c.type),c.dueLabel||'',d,{f:'H'+rw+'-TODAY()',v:dn,s:'n'},{f:'IF(I'+rw+'<-90,"⛔ 3 mahine+ late",IF(I'+rw+'<-30,"🔴 1–3 mahine late",IF(I'+rw+'<-7,"🔴 8–30 din late",IF(I'+rw+'<0,"🟠 1–7 din late",IF(I'+rw+'=0,"🟣 Aaj due",IF(I'+rw+'<=7,"🟡 7 din me",IF(I'+rw+'<=15,"🟢 15 din me","🔵 aage")))))))',v:st,s:'td'},ser(c.lastService),c.address||'']; }),['n','td','td','td','td','td','td','date','n','td','date','td']);
@@ -1823,6 +1823,7 @@ function amcNextDue(c,ld){ /* v9.9.42: har service ke theek 90 din baad agli ser
   return ymd(new Date(new Date(String(base).slice(0,10)+'T12:00:00').getTime()+AMC_GAP_DAYS*864e5)); }
 function amcGapLabel(c){ const g=amcGapDays(c); if(!g) return ''; const m=g/30.4375; return m>=1.5?'har ~'+(Math.round(m*2)/2)+' mahine me 1 service':'har ~'+Math.round(g)+' din me 1 service'; }
 function amcSchedPreviewHtml(c){ const s=amcSchedule(c); if(!s) return '<div class="item-sub">Activation / Expiry date aur Total Services bharein — service ka schedule yahan dikhega.</div>'; return `<div class="item-sub" style="margin-bottom:4px;">📅 ${esc(amcGapLabel(c))}</div>`+s.map(x=>`<div class="item-sub" style="margin:0;">Service ${x.k}: <b>${fmtDate(x.due)}</b></div>`).join(''); }
+function dueCmpDays(da,db){ const ga=da===0?0:da>0?1:2, gb=db===0?0:db>0?1:2; if(ga!==gb) return ga-gb; return ga===2?db-da:da-db; } /* Aaj → 1,2,3 din baad → late (kam late pehle) */
 function getAllDueCustomers(wide){ const H15=wide?1e9:15, H90=wide?1e9:90;
   const lastDone=new Map(); (STATE.jobs||[]).forEach(j=>{ if(j.status!=='done'||!j.customerId) return; const d=j.completedAt?ymd(new Date(j.completedAt)):j.date; if(d&&(!lastDone.get(j.customerId)||d>lastDone.get(j.customerId))) lastDone.set(j.customerId,d); });
   const amcDue=[];
@@ -1839,7 +1840,7 @@ function getAllDueCustomers(wide){ const H15=wide?1e9:15, H90=wide?1e9:90;
       const last=[c.lastService,jd].filter(Boolean).sort().pop(), iv=Number(c.intervalMonths)||3;
       return last?{...c, lastService:last, intervalMonths:iv, dueDate:addMonths(last,iv), dueLabel:'Service Due', dueMsg:'AC Service'}:null; })
     .filter(c=>c && daysUntil(c.dueDate)<=H15);
-  return [...amcDue, ...oneTimeDue].sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+  return [...amcDue, ...oneTimeDue].sort((a,b)=>dueCmpDays(daysUntil(a.dueDate),daysUntil(b.dueDate))||String(a.name||'').localeCompare(String(b.name||'')));
 }
 async function sendAmcReminders(){
   const b=STATE.businessInfo;
@@ -2870,7 +2871,7 @@ function extraQueueHtml(){
 /* ===== v9.9.41: Renewals tracker + Baaki Payment (udhaar) ===== */
 const REN_TILES=[['exp','🔴 Khatam ho chuki','#c0392b'],['d30','🟠 30 din me','#e8820c'],['d60','🟡 31–60 din','#d4a017'],['d90','🔵 61–90 din','#2b7bb9'],['all','🟢 Sab chalu','#2e9e6b']];
 function renTone(d){ return d<0?['#c0392b','🔴 '+(-d)+' din pehle khatam']:d===0?['#7c3aed','🟣 Aaj khatam']:d<=30?['#e8820c','🟠 '+d+' din me khatam']:d<=60?['#d4a017','🟡 '+d+' din me khatam']:d<=90?['#2b7bb9','🔵 '+d+' din me khatam']:['#2e9e6b','🟢 '+d+' din me khatam']; }
-function renAll(){ return (STATE.customers||[]).filter(c=>c.type==='amc'&&c.expiryDate&&c.amcStatus!=='lapsed').map(c=>({c,d:daysUntil(c.expiryDate)})).filter(x=>x.d>=-365).sort((a,b)=>a.d-b.d); }
+function renAll(){ return (STATE.customers||[]).filter(c=>c.type==='amc'&&c.expiryDate&&c.amcStatus!=='lapsed').map(c=>({c,d:daysUntil(c.expiryDate)})).filter(x=>x.d>=-365).sort((a,b)=>dueCmpDays(a.d,b.d)); }
 function renInPer(x,k){ return k==='exp'?x.d<0:k==='d30'?(x.d>=0&&x.d<=30):k==='d60'?(x.d>30&&x.d<=60):k==='d90'?(x.d>60&&x.d<=90):true; }
 function renWaMsg(c){ const b=STATE.businessInfo||{}, d=daysUntil(c.expiryDate); return 'Namaste '+(c.name||'')+' ji, aapka AMC '+fmtDate(c.expiryDate)+(d<0?' ko khatam ho chuka hai':' ko khatam ho raha hai')+'. Renewal ke liye humse sampark karein'+(b.phone?': '+b.phone:'')+'. Dhanyawad, '+(b.name||'Super Air Cool'); }
 function renderRenewals(){
@@ -4775,7 +4776,7 @@ function myDataCardHtml(staffId,title){
 function remVisible(){
   const f=STATE.remFilter||'all';
   const flt=c=>{ const s=remState(c); if(f==='today') return remToday(c); if(f==='new') return s==='new'; if(f==='followup') return (s==='later'||s==='noans')&&!remOwnCb(c); if(f==='owncb') return remOwnCb(c); if(f==='booked') return s==='booked'; if(f==='closed') return s==='notint'||s==='done'||s==='wrong'; if(focusIs('late')&&!(daysUntil(dueOfC(c))<0)) return false; if(focusIs('soon')&&daysUntil(dueOfC(c))<0) return false; return true; };
-  return remPool().filter(c=>areaMatch(c,STATE.remArea)).filter(flt).sort((a,b)=>{ const ta=remToday(a)?0:1, tb=remToday(b)?0:1; if(ta!==tb) return ta-tb; if((f==='followup'||f==='owncb'||ta===0)&&remNext(a)!==remNext(b)) return String(remNext(a)||'9').localeCompare(String(remNext(b)||'9')); return new Date(a.dueDate)-new Date(b.dueDate); });
+  return remPool().filter(c=>areaMatch(c,STATE.remArea)).filter(flt).sort((a,b)=>{ if(f!=='followup'&&f!=='owncb'&&f!=='today'){ const c0=dueCmpDays(daysUntil(dueOfC(a)),daysUntil(dueOfC(b))); return c0||String(a.name||'').localeCompare(String(b.name||'')); } const ta=remToday(a)?0:1, tb=remToday(b)?0:1; if(ta!==tb) return ta-tb; if((f==='followup'||f==='owncb'||ta===0)&&remNext(a)!==remNext(b)) return String(remNext(a)||'9').localeCompare(String(remNext(b)||'9')); return new Date(a.dueDate)-new Date(b.dueDate); });
 }
 async function saveRemark(id,due,o){
   if(!isMoneyRole()){ showToast('Ye sirf Admin / Office ke liye hai'); return false; }
