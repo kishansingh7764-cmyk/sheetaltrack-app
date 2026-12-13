@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.55">
+<meta name="st-build" content="9.9.56">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -384,13 +384,14 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 .ec-bar{width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#5aa9bb,#0E4C5C);opacity:.55}
 .ec-bar.cur{opacity:1}.ec-val{font-size:10.5px;color:#4b5b63;min-height:13px}.ec-lbl{font-size:11px;color:#6b7a82}
 .toolrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}.toolrow>*{margin:0!important}.toolrow>.card{flex:1 1 100%}.toolrow .field{flex:none}
+.oddfull>:last-child:nth-child(odd){grid-column:1/-1}
 </style>
 </head>
 <body>
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.55';
+const APP_BUILD='9.9.56';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -2884,7 +2885,7 @@ function renderRenewals(){
       <div class="card-actions" style="flex-wrap:wrap;gap:6px;">${tel?`<a class="mini-btn primary" href="tel:+${tel}" style="text-decoration:none;">📞 Call</a><a class="mini-btn" href="https://wa.me/${tel}?text=${encodeURIComponent(renWaMsg(c))}" target="_blank" style="text-decoration:none;">💬 WhatsApp</a>`:''}<button class="mini-btn" data-act="renewamc" data-id="${c.id}">🔁 Renew karein</button></div></div>`; };
   return `<div class="section-title">🔁 AMC Renewals</div>
     <div class="item-sub" style="margin:-6px 0 10px;">Kaun si AMC kab khatam ho rahi hai — pehle se call karke renewal pakki karein.</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${REN_TILES.map(tile).join('')}</div>
+    <div class="oddfull" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${REN_TILES.map(tile).join('')}</div>
     <div class="card" style="margin-top:10px;padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔎 Filter</div>${(area||q)?'<button class="mini-btn" data-act="renclear" style="flex:none;">✖ Saaf karein</button>':''}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">${clSel('renArea','Area',[['','Sab area']].concat(areas.map(a=>[a,a])),area)}<div class="field" style="margin:0;"><label>Naam / Phone</label><input data-clf="renQ" value="${esc(STATE.renQ||'')}" placeholder="Enter dabayein"></div></div></div>
     <div class="row-between" style="margin:10px 0 6px;"><div class="section-title" style="margin:0;">${esc((REN_TILES.find(t=>t[0]===per)||[])[1]||'')} (${list.length})</div><div class="item-sub" style="margin:0;">Renewal amount ≈ <b>${rupee(amt)}</b></div></div>
     ${list.slice(0,shown).map(card).join('')||'<div class="empty-state"><span class="ic">✅</span><p>Is filter me koi AMC nahi.</p></div>'}${list.length>shown?`<button class="ghost-btn" data-act="clmore2">+${list.length-shown} aur dikhao</button>`:''}`; }
@@ -2903,7 +2904,7 @@ function renderUdhaar(){
       <div class="card-actions" style="flex-wrap:wrap;gap:6px;">${tel?`<a class="mini-btn primary" href="tel:+${tel}" style="text-decoration:none;">📞 Call</a><a class="mini-btn" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" style="text-decoration:none;">💬 Yaad dilao</a>`:''}<button class="mini-btn" data-act="duerecv" data-id="${r.k}:${r.id}">💵 Paisa Mil Gaya</button></div></div>`; };
   return `<div class="section-title">💳 Baaki Payment</div>
     <div class="card" style="background:#fdecea;"><div class="item-sub" style="margin:0;">Kul baaki paisa</div><div class="item-name" style="font-size:26px;color:#c0392b;">${rupee(sum(rows))}</div><div class="item-sub" style="margin:2px 0 0;">${rows.length} bill · ${custN} customer</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${T.map(tile).join('')}</div>
+    <div class="oddfull" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${T.map(tile).join('')}</div>
     <div class="card" style="margin-top:10px;padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔎 Filter</div>${q?'<button class="mini-btn" data-act="udclear" style="flex:none;">✖ Saaf karein</button>':''}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">${clSel('udSort','Kaise dikhayein',[['old','Sabse purana pehle'],['amt','Sabse zyada paisa pehle']],srt)}<div class="field" style="margin:0;"><label>Naam / Phone</label><input data-clf="udQ" value="${esc(STATE.udQ||'')}" placeholder="Enter dabayein"></div></div></div>
     <div class="section-title" style="margin:10px 0 6px;">Bills (${list.length})</div>
     ${list.slice(0,shown).map(card).join('')||'<div class="empty-state"><span class="ic">🎉</span><p>Koi baaki payment nahi.</p></div>'}${list.length>shown?`<button class="ghost-btn" data-act="clmore2">+${list.length-shown} aur dikhao</button>`:''}`; }
@@ -4744,10 +4745,10 @@ function remProHtml(){
     <div class="field" style="margin:0;"><label>Naam / Phone / Area dhoondhein</label><input data-clf="remQ" value="${esc(STATE.remQ||'')}" placeholder="Enter dabayein"></div></div></div>`; }
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.clf){ STATE[t.dataset.clf]=t.value; STATE.remShown=50; STATE.clShown=40; render(); } });
 function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)).filter(remExtraPass), per=STATE.remPer||'';
-  const chip=(k,l,col)=>{ const n=w.filter(c=>remPerPass(c,k)).length; return `<div data-remper="${k}" style="cursor:pointer;flex:1 1 30%;min-width:84px;background:var(--surface);border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:7px 8px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.1;">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`; };
+  const chip=(k,l,col,sp)=>{ const n=w.filter(c=>remPerPass(c,k)).length; return `<div data-remper="${k}" style="cursor:pointer;grid-column:span ${sp||2};min-width:0;background:var(--surface);border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:7px 8px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.1;">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`; };
   return `<div class="card" style="padding:10px;"><div class="item-name" style="font-size:14px;margin-bottom:6px;">📊 Service Due Dashboard</div>
-    <div class="item-sub" style="margin:0 0 4px;font-weight:700;">Late</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${chip('late90p','3 mahine+ late','#7b1f1f')}${chip('late90','1–3 mahine late','#c0392b')}${chip('late30','8–30 din late','#d9480f')}${chip('late7','1–7 din late','#e8820c')}</div>
-    <div class="item-sub" style="margin:8px 0 4px;font-weight:700;">Aane wale</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${chip('today','Aaj due','#7c3aed')}${chip('week','Agle 7 din (0–7)','#d4a017')}${chip('month','Is mahine','#2e9e6b')}${chip('year','Is saal','#5b8fa3')}${chip('all','Sab saal','#4a5568')}</div>
+    <div class="item-sub" style="margin:0 0 4px;font-weight:700;">Late</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">${chip('late90p','3 mahine+ late','#7b1f1f',2)}${chip('late90','1–3 mahine late','#c0392b',2)}${chip('late30','8–30 din late','#d9480f',2)}${chip('late7','1–7 din late','#e8820c',2)}</div>
+    <div class="item-sub" style="margin:8px 0 4px;font-weight:700;">Aane wale</div><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${chip('today','Aaj due','#7c3aed',2)}${chip('week','Agle 7 din','#d4a017',2)}${chip('month','Is mahine','#2e9e6b',2)}${chip('year','Is saal','#5b8fa3',3)}${chip('all','Sab saal','#4a5568',3)}</div>
     <div class="item-sub" style="margin:8px 0 0;line-height:1.7;">Rang: <b style="color:#7b1f1f">⛔ 3 mahine+ late</b> · <b style="color:#c0392b">🔴 1–3 mahine</b> · <b style="color:#d9480f">🔴 8–30 din</b> · <b style="color:#e8820c">🟠 1–7 din</b> · <b style="color:#7c3aed">🟣 Aaj</b> · <b style="color:#d4a017">🟡 7 din me</b> · <b style="color:#2e9e6b">🟢 15 din me</b> · <b style="color:#5b8fa3">🔵 aage</b></div></div>`; }
 function remPerSelectHtml(){ const per=STATE.remPer||''; return `<div class="field" style="margin:0 0 10px;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>`; }
 /* v9.9.28: Mere data se bane customer — AMC / Single (One-time) / Repairing */
