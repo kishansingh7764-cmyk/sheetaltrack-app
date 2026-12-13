@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.51">
+<meta name="st-build" content="9.9.53">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -389,7 +389,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.51';
+const APP_BUILD='9.9.53';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1156,6 +1156,9 @@ function liveXlsxModel(){
   jobsAll.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).forEach(j=>{ const c=cm.get(j.customerId)||{}, w=classifyWork(j.title||''); D.Jobs.push([j.id,c.name||'',c.phone||'',j.title||'',j.amcVisit?'AMC Visit':w==='repair'?'Repair':w==='renewal'?'Renewal':'Service',ser(j.date)||serMs(j.createdAt),lab[j.status]||j.status||'',stName(j.assignedTo),Number(j.amount)||'',Number(j.rating)||'',serMs(j.createdAt),j.status==='done'?(serMs(j.completedAt)||ser(j.date)||serMs(j.createdAt)):'',isComp(j)?'Haan':'Nahi',j.status==='done'?(MODE_L[normMode(j.payMode)]||''):'',Number(j.due)||'']); });
   const mk=todayStr().slice(0,7); D.Staff=[['Naam','Role','Phone','Team mein aaya','Attendance (is mahine)','Attendance (kul)','Kitna purana (saal)']];
   const staff=(S.staff||[]).filter(x=>x.role!=='admin'); staff.forEach(t=>{ const at=Object.keys((S.attendance||{})[t.id]||{}); D.Staff.push([t.name,roleLabel(t.role),t.phone||'',serMs(t.joinedAt),at.filter(d=>d.startsWith(mk)).length,at.length,t.joinedAt?Math.round(monthsSince(ymd(new Date(t.joinedAt)))/12*10)/10:'']); });
+  /* v9.9.52: Kamai = app ke Kamai screen jaisi (jobs + AMC/renewal + bills + travel) */
+  D.Kamai=[['Tarikh','Source','Type','Customer','Technician','Amount','Travel','Total (Rs)','Baaki (Rs)','Payment Mode']];
+  try{ const SRC={job:'Job',amc:'AMC',bill:'Bill',travel:'Travel'}; moneyRows().filter(r=>r.date&&((Number(r.amount)||0)||(Number(r.travel)||0))).sort((x,y)=>String(y.date).localeCompare(String(x.date))).forEach(r=>{ const tn=staffById.get(r.tech); D.Kamai.push([ser(r.date),SRC[r.k]||r.k,r.cat==='travelonly'?'Travel':(MCAT_L[r.cat]||r.cat||''),r.name||'',tn?tn.name:(r.k==='bill'?(r.tech||''):''),Number(r.amount)||0,Number(r.travel)||0,(Number(r.amount)||0)+(Number(r.travel)||0),Number(r.due)||0,MODE_L[normMode(r.mode)]||'']); }); }catch(e){ console.error('kamai',e); }
   D.Attendance=[['Staff','Role','Tarikh']]; staff.forEach(t=>Object.keys((S.attendance||{})[t.id]||{}).sort().forEach(d=>D.Attendance.push([t.name,roleLabel(t.role),ser(d)])));
   D.Leads=[['Telecaller','Customer','Mobile','Area','Call hui','Calls (kul)','Sheet-remark calls','Lead aayi (Date)','Aakhri call (Date)','Customer bana','Bana (Date)','Group (AMC/Single)','Repairing','Follow-up (Date)','Unique (ek customer ek)','Data (Sheet)','CB / Own CB','Last edit','Phone 2','Product','Address','Remarks (sab)']];
   const jm=new Map(jobsAll.map(j=>[j.id,j])), seenL=new Set(); D.Calls=[['Telecaller','Tarikh','Kaise','Customer','Mobile','Area','Remark (latest)']];
@@ -1226,13 +1229,13 @@ function liveXlsxSpec(){
   const DB=sheet('Dashboard','FF1F3864',{cols:[24,12,12,12,12,12,14,9,20,12,14,14,12,12]}); const DBN=14;
   band(DB,1,1,DBN,'📊  SUPER AIR COOL — LIVE DASHBOARD'); DB.rows[0].forEach((c,i)=>{ if(c) c.s='title'; }); DB.rowH[1]=30;
   put(DB,2,1,'📅 Mahina chuniye ▼','lbl'); put(DB,2,2,'','lbl'); merge(DB,2,1,2,2); put(DB,2,3,{v:curLabel,s:'sel'}); put(DB,2,4,'','sel'); merge(DB,2,3,2,4);
-  put(DB,2,6,'Aaj:','lbl'); put(DB,2,7,{v:T,f:'TODAY()',s:'date'}); put(DB,2,9,'Dropdown se mahina badlo — jobs job-date se, kamai/complete complete hone ke mahine se, calls call ke mahine se, naye customer unki asli shuruaat ke mahine se. Service Due hamesha aaj ke hisaab se.','note');
+  put(DB,2,6,'Aaj:','lbl'); put(DB,2,7,{v:T,f:'TODAY()',s:'date'}); put(DB,2,9,'Dropdown se mahina badlo — jobs job-date se, kamai/complete complete hone ke mahine se, calls call ke mahine se, naye customer unki asli shuruaat ke mahine se. Poora Dashboard (jobs, kamai, calls, customers, service due) isi mahine ke hisaab se badalta hai; Service Due ki rang wali list aaj ke hisaab se rehti hai.','note');
   DB.dv.push({ref:'C2',list:'Lists!$A$2:$A$15'});
-  const kpi=[['TOTAL JOBS',CNT('Jobs',mon),'kv'],['COMPLETE',CNT('Jobs',monC.concat([['Status',eq('Complete')]])),'kvG'],['PENDING / CHALU',PLUS(CNT('Jobs',mon.concat([['Status',eq('Pending')]])),CNT('Jobs',mon.concat([['Status',eq('Chal rahi')]])),CNT('Jobs',mon.concat([['Status',eq('Hold')]]))),'kvA'],['KAMAI (Rs)',SUM('Jobs','Amount',monC.concat([['Status',eq('Complete')]])),'kvG'],['COMPLAINT',CNT('Jobs',mon.concat([['Complaint',Yes]])),'kvR'],['CALLS',CNT('Calls',[['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]]),'kvP'],['NAYE CUSTOMER',CNT('Customers',[['Customer Since',ge(dx.s0)],['Customer Since',lt(dx.s1)],U]),'kv']];
+  const kpi=[['TOTAL JOBS',CNT('Jobs',mon),'kv'],['COMPLETE',CNT('Jobs',monC.concat([['Status',eq('Complete')]])),'kvG'],['PENDING / CHALU',PLUS(CNT('Jobs',mon.concat([['Status',eq('Pending')]])),CNT('Jobs',mon.concat([['Status',eq('Chal rahi')]])),CNT('Jobs',mon.concat([['Status',eq('Hold')]]))),'kvA'],['KAMAI (Rs)',SUM('Kamai','Total (Rs)',[['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]]),'kvG'],['COMPLAINT',CNT('Jobs',mon.concat([['Complaint',Yes]])),'kvR'],['CALLS',CNT('Calls',[['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]]),'kvP'],['NAYE CUSTOMER',CNT('Customers',[['Customer Since',ge(dx.s0)],['Customer Since',lt(dx.s1)],U]),'kv']];
   kpi.forEach((k,i)=>{ const c=1+i*2; put(DB,4,c,k[0],'kl'); put(DB,4,c+1,'','kl'); merge(DB,4,c,4,c+1); put(DB,5,c,k[1],k[2]); put(DB,5,c+1,'',k[2]); merge(DB,5,c,5,c+1); }); DB.rowH[5]=34;
   /* technician-wise (A..G) */
   band(DB,7,1,7,'👷 TECHNICIAN-WISE PERFORMANCE (chuna hua mahina)'); thead(DB,8,1,['Technician','Jobs Handled','Complete','Pending / Chalu','Kamai (Rs)','Avg / Job (Rs)','Avg Rating']);
-  let r=9; techs.forEach(t=>{ const ref='$A'+r, tc=[['Technician',cellRef(t.name,ref)]].concat(mon), tcC=[['Technician',cellRef(t.name,ref)]].concat(monC), done=CNT('Jobs',tcC.concat([['Status',eq('Complete')]])), rev=SUM('Jobs','Amount',tcC.concat([['Status',eq('Complete')]]));
+  let r=9; techs.forEach(t=>{ const ref='$A'+r, tc=[['Technician',cellRef(t.name,ref)]].concat(mon), tcC=[['Technician',cellRef(t.name,ref)]].concat(monC), done=CNT('Jobs',tcC.concat([['Status',eq('Complete')]])), rev=SUM('Kamai','Total (Rs)',[['Technician',cellRef(t.name,ref)],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]]);
     put(DB,r,1,t.name,'lbl'); put(DB,r,2,CNT('Jobs',tc)); put(DB,r,3,done); put(DB,r,4,PLUS(CNT('Jobs',tc.concat([['Status',eq('Pending')]])),CNT('Jobs',tc.concat([['Status',eq('Chal rahi')]])),CNT('Jobs',tc.concat([['Status',eq('Hold')]])))); put(DB,r,5,rev); put(DB,r,6,DIV(rev,done,'n')); put(DB,r,7,AVG('Jobs','Rating',tc.concat([['Rating',num0]]))); r++; });
   if(!techs.length){ put(DB,r,1,'Koi technician nahi','td'); r++; } if(techs.length) DB.bars.push({ref:'E9:E'+(r-1),color:'FF63BE7B'}); const techEnd=r;
   /* right stack (I..N): work type, job status, payment mode */
@@ -1244,25 +1247,25 @@ function liveXlsxSpec(){
   const nr=[['Status',eq('Complete')],['Payment Mode',eq('')]].concat(monC); put(DB,28,9,'Record nahi','lbl'); put(DB,28,10,CNT('Jobs',nr)); put(DB,28,11,SUM('Jobs','Amount',nr)); put(DB,28,12,SUM('Jobs','Baaki (Rs)',nr));
   /* customer + service due (left, below technicians) */
   const r2=Math.max(techEnd+1,16);
-  band(DB,r2,1,3,'🛡️ CUSTOMER (ek customer = ek ginti)'); thead(DB,r2+1,1,['Group','Count','']);
-  [['Kul customer',[U]],['AMC (kabhi bhi)',[U,['Group (AMC/Single)',eq('AMC')]]],['Single (One-time)',[U,['Group (AMC/Single)',eq('Single')]]],['Repairing (alag)',[U,['Repairing',Yes]]],['AMC Active',[['Type',eq('AMC')],['AMC Status',eq('Active')]]],['AMC Inactive',[['Type',eq('AMC')],['AMC Status',eq('Inactive')]]],['AMC Lapsed',[['Type',eq('AMC')],['AMC Status',eq('Lapsed')]]],['Enquiry',[['Type',eq('Enquiry')]]],['Quotation',[['Type',eq('Quotation')]]]].forEach((w,i)=>{ put(DB,r2+2+i,1,w[0],'lbl'); put(DB,r2+2+i,2,CNT('Customers',w[1])); });
+  band(DB,r2,1,3,'🛡️ CUSTOMER (ek customer = ek ginti)'); thead(DB,r2+1,1,['Group','Kul','Chuna mahine naye']);
+  [['Kul customer',[U]],['AMC (kabhi bhi)',[U,['Group (AMC/Single)',eq('AMC')]]],['Single (One-time)',[U,['Group (AMC/Single)',eq('Single')]]],['Repairing (alag)',[U,['Repairing',Yes]]],['AMC Active',[['Type',eq('AMC')],['AMC Status',eq('Active')]]],['AMC Inactive',[['Type',eq('AMC')],['AMC Status',eq('Inactive')]]],['AMC Lapsed',[['Type',eq('AMC')],['AMC Status',eq('Lapsed')]]],['Enquiry',[['Type',eq('Enquiry')]]],['Quotation',[['Type',eq('Quotation')]]]].forEach((w,i)=>{ put(DB,r2+2+i,1,w[0],'lbl'); put(DB,r2+2+i,2,CNT('Customers',w[1])); put(DB,r2+2+i,3,CNT('Customers',w[1].concat([['Customer Since',ge(dx.s0)],['Customer Since',lt(dx.s1)]]))); });
   band(DB,r2,5,7,'⏰ SERVICE DUE (rang = kitna late)'); thead(DB,r2+1,5,['Kab','','Count']); merge(DB,r2+1,5,r2+1,6);
   const dd=(...c)=>CNT('Customers',c);
-  [['⛔ 3 mahine+ late','t1',dd(['Agli Due Date',num0],['Agli Due Date',lt(dx.m90)])],['🔴 1–3 mahine late','t2',dd(['Agli Due Date',ge(dx.m90)],['Agli Due Date',lt(dx.m30)])],['🔴 8–30 din late','t3',dd(['Agli Due Date',ge(dx.m30)],['Agli Due Date',lt(dx.m7)])],['🟠 1–7 din late','t4',dd(['Agli Due Date',ge(dx.m7)],['Agli Due Date',lt(dx.today)])],['🟣 Aaj due','t5',dd(['Agli Due Date',ge(dx.today)],['Agli Due Date',lt(dx.tom)])],['🟡 Agle 7 din','t6',dd(['Agli Due Date',gt(dx.today)],['Agli Due Date',le(dx.wk)])],['🟢 Is mahine (baaki)','t7',dd(['Agli Due Date',ge(dx.ms)],['Agli Due Date',lt(dx.nm)])],['🔵 Sab saal (poora)','t8',dd(['Agli Due Date',num0])]].forEach((w,i)=>{ put(DB,r2+2+i,5,w[0],w[1]); put(DB,r2+2+i,6,'',w[1]); merge(DB,r2+2+i,5,r2+2+i,6); put(DB,r2+2+i,7,w[2]); });
+  [['⛔ 3 mahine+ late','t1',dd(['Agli Due Date',num0],['Agli Due Date',lt(dx.m90)])],['🔴 1–3 mahine late','t2',dd(['Agli Due Date',ge(dx.m90)],['Agli Due Date',lt(dx.m30)])],['🔴 8–30 din late','t3',dd(['Agli Due Date',ge(dx.m30)],['Agli Due Date',lt(dx.m7)])],['🟠 1–7 din late','t4',dd(['Agli Due Date',ge(dx.m7)],['Agli Due Date',lt(dx.today)])],['🟣 Aaj due','t5',dd(['Agli Due Date',ge(dx.today)],['Agli Due Date',lt(dx.tom)])],['🟡 Agle 7 din','t6',dd(['Agli Due Date',gt(dx.today)],['Agli Due Date',le(dx.wk)])],['🟢 Chuna mahina (due)','t7',dd(['Agli Due Date',ge(dx.s0)],['Agli Due Date',lt(dx.s1)])],['🔵 Sab saal (poora)','t8',dd(['Agli Due Date',num0])]].forEach((w,i)=>{ put(DB,r2+2+i,5,w[0],w[1]); put(DB,r2+2+i,6,'',w[1]); merge(DB,r2+2+i,5,r2+2+i,6); put(DB,r2+2+i,7,w[2]); });
   /* telecaller block */
   const r3=Math.max(r2+11,31); band(DB,r3,1,10,'📞 CALLING / TELECALLER STAFF');
-  thead(DB,r3+1,1,['Telecaller','Leads','Call hui','Call baaki','Calls (mahina)','Sheet-remark calls','Customer bane','AMC','Single','Repairing']);
-  let rr3=r3+2; tels.forEach(t=>{ const ref='$A'+rr3, lc=[['Telecaller',cellRef(t.name,ref)]], bn=lc.concat([['Customer bana',Yes],U]);
-    put(DB,rr3,1,t.name,'lbl'); put(DB,rr3,2,CNT('Leads',lc)); put(DB,rr3,3,CNT('Leads',lc.concat([['Call hui',Yes]]))); put(DB,rr3,4,CNT('Leads',lc.concat([['Call hui',eq('Nahi')],['Customer bana',eq('Nahi')]])));
+  thead(DB,r3+1,1,['Telecaller','Leads aayi (mahina)','Call hui (mahina)','Call baaki (mahina ki leads)','Calls (mahina)','Sheet-remark calls','Customer bane (mahina)','AMC','Single','Repairing']);
+  let rr3=r3+2; tels.forEach(t=>{ const ref='$A'+rr3, lc0=[['Telecaller',cellRef(t.name,ref)]], lc=lc0.concat([['Lead aayi (Date)',ge(dx.s0)],['Lead aayi (Date)',lt(dx.s1)]]), bn=lc0.concat([['Customer bana',Yes],U,['Bana (Date)',ge(dx.s0)],['Bana (Date)',lt(dx.s1)]]);
+    put(DB,rr3,1,t.name,'lbl'); put(DB,rr3,2,CNT('Leads',lc)); put(DB,rr3,3,CNT('Leads',lc0.concat([['Call hui',Yes],['Aakhri call (Date)',ge(dx.s0)],['Aakhri call (Date)',lt(dx.s1)]]))); put(DB,rr3,4,CNT('Leads',lc.concat([['Call hui',eq('Nahi')],['Customer bana',eq('Nahi')]])));
     put(DB,rr3,5,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]])); put(DB,rr3,6,CNT('Calls',[['Telecaller',cellRef(t.name,ref)],['Kaise',eq('Sheet remark')],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]]));
     put(DB,rr3,7,CNT('Leads',bn)); put(DB,rr3,8,CNT('Leads',bn.concat([['Group (AMC/Single)',eq('AMC')]]))); put(DB,rr3,9,CNT('Leads',bn.concat([['Group (AMC/Single)',eq('Single')]]))); put(DB,rr3,10,CNT('Leads',bn.concat([['Repairing',Yes]]))); rr3++; });
   if(!tels.length){ put(DB,rr3,1,'Koi telecaller nahi','td'); rr3++; } else DB.bars.push({ref:'E'+(r3+2)+':E'+(rr3-1),color:'FF5B9BD5'});
   put(DB,rr3+1,1,'Rang ka matlab: ⛔ 3 mahine+ late · 🔴 1–3 mahine / 8–30 din late · 🟠 1–7 din late · 🟣 aaj · 🟡 7 din ke andar · 🟢 is mahine · 🔵 baad me. Data sheets (Customers, Jobs, Leads, Calls…) badlo to ye sab apne aap badal jata hai.','note');
   /* ===== Technician Report ===== */
   const TR=sheet('Technician Report','FF2F5597',{cols:[24,10,10,8,12,8,12,16,18,11,16,16],freeze:{r:4}}); band(TR,1,1,12,'👷 TECHNICIAN REPORT (poora record)'); TR.rows[0].forEach(c=>{ if(c) c.s='title'; }); TR.rowH[1]=26; put(TR,2,1,'Har technician ka kaam — Jobs sheet se live formulas. chuna mahina wale column Dashboard ke mahina dropdown se badalte hain.','note');
-  thead(TR,3,1,['Technician','Pending','Chal rahi','Hold','Complete (kul)','Cancel','Aaj complete','Complete (chuna mahina)','Repair jobs complete','Avg rating','Kamai (Rs)','Attendance (chuna mahina)']);
+  thead(TR,3,1,['Technician','Pending','Chal rahi','Hold','Complete (kul)','Cancel','Aaj complete','Complete (chuna mahina)','Repair jobs complete','Avg rating','Kamai (chuna mahina, Rs)','Attendance (chuna mahina)']);
   techs.forEach((t,i)=>{ const rw=4+i, ref='$A'+rw, tc=[['Technician',cellRef(t.name,ref)]]; put(TR,rw,1,t.name,'lbl'); put(TR,rw,2,CNT('Jobs',tc.concat([['Status',eq('Pending')]]))); put(TR,rw,3,CNT('Jobs',tc.concat([['Status',eq('Chal rahi')]]))); put(TR,rw,4,CNT('Jobs',tc.concat([['Status',eq('Hold')]]))); put(TR,rw,5,CNT('Jobs',tc.concat([['Status',eq('Complete')]]))); put(TR,rw,6,CNT('Jobs',tc.concat([['Status',eq('Cancel')]])));
-    put(TR,rw,7,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.today)],['Complete (Date)',lt(dx.tom)]]))); put(TR,rw,8,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.s0)],['Complete (Date)',lt(dx.s1)]]))); put(TR,rw,9,CNT('Jobs',tc.concat([['Status',eq('Complete')],['Type',eq('Repair')]]))); put(TR,rw,10,AVG('Jobs','Rating',tc.concat([['Rating',num0]]))); put(TR,rw,11,SUM('Jobs','Amount',tc.concat([['Status',eq('Complete')]]))); put(TR,rw,12,CNT('Attendance',[['Staff',cellRef(t.name,ref)],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]])); });
+    put(TR,rw,7,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.today)],['Complete (Date)',lt(dx.tom)]]))); put(TR,rw,8,CNT('Jobs',tc.concat([['Complete (Date)',ge(dx.s0)],['Complete (Date)',lt(dx.s1)]]))); put(TR,rw,9,CNT('Jobs',tc.concat([['Status',eq('Complete')],['Type',eq('Repair')]]))); put(TR,rw,10,AVG('Jobs','Rating',tc.concat([['Rating',num0]]))); put(TR,rw,11,SUM('Kamai','Total (Rs)',[['Technician',cellRef(t.name,ref)],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]])); put(TR,rw,12,CNT('Attendance',[['Staff',cellRef(t.name,ref)],['Tarikh',ge(dx.s0)],['Tarikh',lt(dx.s1)]])); });
   if(techs.length) TR.bars.push({ref:'K4:K'+(3+techs.length),color:'FF63BE7B'});
   if(techs.length>1) TR.filter={r:3,c1:1,c2:12,r2:3+techs.length};
   /* ===== Caller Report ===== */
@@ -1287,6 +1290,15 @@ function liveXlsxSpec(){
   for(let i=11;i>=0;i--){ const tt=new Date(todayStr()+'T12:00:00'), d0=Math.round(Date.UTC(tt.getFullYear(),tt.getMonth()-i,1)/864e5)+25569, d1=Math.round(Date.UTC(tt.getFullYear(),tt.getMonth()-i+1,1)/864e5)+25569;
     put(CU,cr,1,{v:d0,f:'EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),-'+i+')',s:'mon'}); put(CU,cr,2,CNT('Customers',[['Customer Since',{op:'>=',v:d0,f:'$A'+cr}],['Customer Since',{op:'<',v:d1,f:'EDATE($A'+cr+',1)'}],U])); cr++; }
   CU.bars.push({ref:'B'+m0+':B'+(cr-1),color:'FF5B9BD5'});
+  /* ===== Kamai Report: mahine-wise (app ke Kamai screen se match) ===== */
+  const KR=sheet('Kamai Report','FFE8820C',{cols:[14,12,12,12,14,14,14,12,14,12],freeze:{r:4}}); band(KR,1,1,10,'💰 KAMAI REPORT — mahine-wise (app ke Kamai jaisa)'); KR.rows[0].forEach(c=>{ if(c) c.s='title'; }); KR.rowH[1]=26;
+  put(KR,2,1,'Kamai = complete jobs + AMC / renewal + bills + travel, us mahine ki tarikh se. AMC visit wale jobs ka paisa dobara nahi jodte. Detail Kamai sheet me hai.','note');
+  thead(KR,3,1,['Mahina','Kul Kamai (Rs)','Naya AMC','Renewal','Repairing','One-time Service','Purane AMC','Travel','Baaki (Rs)','Jobs complete']);
+  for(let i=11;i>=0;i--){ const rw=4+(11-i), tt=new Date(todayStr()+'T12:00:00'), d0=Math.round(Date.UTC(tt.getFullYear(),tt.getMonth()-i,1)/864e5)+25569, d1=Math.round(Date.UTC(tt.getFullYear(),tt.getMonth()-i+1,1)/864e5)+25569;
+    const mc=[['Tarikh',{op:'>=',v:d0,f:'$A'+rw}],['Tarikh',{op:'<',v:d1,f:'EDATE($A'+rw+',1)'}]], tp=t=>SUM('Kamai','Total (Rs)',mc.concat([['Type',eq(t)]]));
+    put(KR,rw,1,{v:d0,f:'EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),-'+i+')',s:'mon'}); put(KR,rw,2,SUM('Kamai','Total (Rs)',mc)); put(KR,rw,3,tp('Naya AMC')); put(KR,rw,4,tp('Renewal')); put(KR,rw,5,tp('Repairing (AMC customer)')); put(KR,rw,6,tp('One-time Service (bina AMC)')); put(KR,rw,7,tp('Purane customer ka AMC')); put(KR,rw,8,tp('Travel')); put(KR,rw,9,SUM('Kamai','Baaki (Rs)',mc)); put(KR,rw,10,CNT('Jobs',[['Complete (Date)',{op:'>=',v:d0,f:'$A'+rw}],['Complete (Date)',{op:'<',v:d1,f:'EDATE($A'+rw+',1)'}],['Status',eq('Complete')]])); }
+  KR.bars.push({ref:'B4:B15',color:'FF63BE7B'});
+  put(KR,16,1,'Total','lbl'); for(let c=2;c<=10;c++){ put(KR,16,c,{f:'SUM('+L[c-1]+'4:'+L[c-1]+'15)',v:KR.rows.slice(3,15).reduce((a,r)=>a+((r[c-1]&&Number(r[c-1].v))||0),0),s:'n'}); }
   /* ===== Completed / Pending / Service Due reports (list) ===== */
   const JH=H.Jobs, jr=D.Jobs.slice(1), jc=n=>JH.indexOf(n);
   const done=jr.filter(r=>r[jc('Status')]==='Complete').sort((a,b)=>(b[jc('Tarikh')]||0)-(a[jc('Tarikh')]||0));
@@ -1344,10 +1356,10 @@ function liveXlsxSpec(){
   { const rb=rr3+3; band(DB,rb,1,10,'🗂 RAW DATA (AMC FILE) — paste karte hi badalta hai'); thead(DB,rb+1,1,['Kul rows','Unique mobile','Duplicate','App me hai','App me nahi','Chuna mahina']);
     ['A5','B5','C5','D5','E5','F5'].forEach((ref,i)=>put(DB,rb+2,1+i,{f:"'Raw Summary'!"+ref,v:kp[i][1].v,s:'n'})); put(DB,rb+3,1,'Poora hisaab "Raw Summary" sheet me. Apni file "Raw Data" sheet me paste karo.','note'); }
   /* ===== data sheets ===== */
-  const dateCols={Customers:['AMC Shuru','AMC Khatam','Last Service','Agli Due Date','Bana (Date)','Customer Since'],Jobs:['Tarikh','Bani (Date)','Complete (Date)'],Staff:['Team mein aaya'],Attendance:['Tarikh'],Leads:['Lead aayi (Date)','Aakhri call (Date)','Bana (Date)','Follow-up (Date)'],Calls:['Tarikh']};
+  const dateCols={Customers:['AMC Shuru','AMC Khatam','Last Service','Agli Due Date','Bana (Date)','Customer Since'],Jobs:['Tarikh','Bani (Date)','Complete (Date)'],Kamai:['Tarikh'],Staff:['Team mein aaya'],Attendance:['Tarikh'],Leads:['Lead aayi (Date)','Aakhri call (Date)','Bana (Date)','Follow-up (Date)'],Calls:['Tarikh']};
   Object.keys(D).forEach(n=>{ const rows=D[n], dc=(dateCols[n]||[]).map(h=>rows[0].indexOf(h)), sh=sheet(n,'FF7F7F7F',{freeze:{r:1},grid:true}); sh.cols=rows[0].map((h,i)=>Math.min(36,Math.max(String(h).length+3,...rows.slice(1,120).map(x=>String(x[i]==null?'':x[i]).length+2))));
     rows.forEach((x,ri)=>x.forEach((c,ci)=>{ if(ri===0) put(sh,1,ci+1,c,'th'); else if(c!==''&&c!==null){ put(sh,ri+1,ci+1,{v:c,s:dc.indexOf(ci)>-1?'date':(typeof c==='number'?'n':'td')}); } })); sh.filter={r:1,c1:1,c2:rows[0].length,r2:Math.max(rows.length,2)}; });
-  const order=['Dashboard','Technician Report','Caller Report','Customer Report','Completed Report','Pending Report','Service Due Report','Telecaller Leads','Raw Summary','Raw Data','Customers','Jobs','Staff','Attendance','Leads','Calls','Lists'];
+  const order=['Dashboard','Kamai Report','Technician Report','Caller Report','Customer Report','Completed Report','Pending Report','Service Due Report','Telecaller Leads','Raw Summary','Raw Data','Customers','Jobs','Kamai','Staff','Attendance','Leads','Calls','Lists'];
   spec.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)); return spec;
 }
 function lxLoadExcelJS(){ return new Promise((res,rej)=>{ if(window.ExcelJS) return res(window.ExcelJS); const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=()=>window.ExcelJS?res(window.ExcelJS):rej(new Error('ExcelJS nahi mili')); s.onerror=()=>rej(new Error('ExcelJS load nahi hui')); document.head.appendChild(s); setTimeout(()=>rej(new Error('ExcelJS timeout')),20000); }); }
