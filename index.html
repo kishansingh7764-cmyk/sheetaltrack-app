@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.53">
+<meta name="st-build" content="9.9.55">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -383,13 +383,14 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 .ec-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
 .ec-bar{width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#5aa9bb,#0E4C5C);opacity:.55}
 .ec-bar.cur{opacity:1}.ec-val{font-size:10.5px;color:#4b5b63;min-height:13px}.ec-lbl{font-size:11px;color:#6b7a82}
+.toolrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}.toolrow>*{margin:0!important}.toolrow>.card{flex:1 1 100%}.toolrow .field{flex:none}
 </style>
 </head>
 <body>
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.53';
+const APP_BUILD='9.9.55';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -572,7 +573,7 @@ function callReportHtml(){
     ${R==='custom'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;"><input type="date" id="crFrom" value="${STATE.crFrom||''}"><input type="date" id="crTo" value="${STATE.crTo||''}"></div>`:''}
     <div class="item-sub" style="margin-top:6px;">${esc(l)} · Total <b>${st.calls}</b> call · <b>${st.later}</b> "baad mein" · <b>${st.amc}</b> AMC bani</div>
     ${st.rows.length?st.rows.map(r=>{ const o=open===(r.id||r.name); return `<div class="row-between" data-act="crtoggle" data-id="${esc(r.id||r.name)}" style="cursor:pointer;padding:6px 0;border-top:1px solid var(--border);"><div class="item-sub" style="margin:0;"><b>${esc(r.name)}</b> ${o?'▾':'▸'}</div><div class="item-sub" style="margin:0;"><b>${r.calls}</b> call · ${r.later} baad mein · ${r.amc} AMC</div></div>`+(o?`<div style="margin:2px 0 6px;padding:6px 10px;background:var(--bg);border-radius:10px;max-height:420px;overflow:auto;">${crDayLine(r.list)}${r.list.length?r.list.map(x=>`<div class="item-sub" style="margin:0;padding:2px 0;">${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.cust)} ${esc(x.mob)} <span class="pill ${x.out==='later'?'pill-amber':'pill-green'}" style="font-size:10px;">${x.out==='later'?'baad mein':x.out==='sheet'?'sheet remark':'call hui'}</span></div>${crDetail(x)}`).join(''):'<div class="item-sub">Is period mein call nahi.</div>'}</div>`:''); }).join(''):'<div class="item-sub" style="margin-top:8px;">Is period mein kisi telecaller ki call record nahi hui.</div>'}
-    <div class="item-sub" style="opacity:.7;margin-top:6px;">Ginti: app me dabaya "Call Ho Gayi" / "Baad mein call", aur telecaller ki sheet me kisi lead ka remark naya likhna ya badalna (ek lead ek baar me 1 call). Sheet wali ginti us waqt ki hoti hai jab app ne sheet padhi, call ke asli time ki nahi. Purani import hui calls ginti me nahi.</div>
+    <details style="margin-top:6px;"><summary class="item-sub" style="cursor:pointer;">ℹ️ Ginti kaise hoti hai</summary><div class="item-sub" style="opacity:.7;margin-top:4px;">Ginti: app me dabaya "Call Ho Gayi" / "Baad mein call", aur telecaller ki sheet me kisi lead ka remark naya likhna ya badalna (ek lead ek baar me 1 call). Sheet wali ginti us waqt ki hoti hai jab app ne sheet padhi, call ke asli time ki nahi. Purani import hui calls ginti me nahi.</div></details>
     <div class="row-between" style="margin-top:8px;align-items:center;gap:8px;"><div class="item-sub" style="margin:0;">${STATE.crSyncAt?'Aakhri sheet sync: '+new Date(STATE.crSyncAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}):'Sheet sync abhi nahi hua'}</div><button class="mini-btn" data-act="crsync">🔄 Sheets abhi sync karein</button></div></div>`;
 }
 const DL_TYPES={'':'Sab kuch',edit:'✏️ Badlav (edit)',add:'➕ Naya jodna',delete:'🗑 Delete',other:'🔑 Login / Import / Export'};
@@ -1462,7 +1463,7 @@ function remAutoCardHtml(){
       <div class="item-sub" style="margin-top:6px;">Abhi API nahi hai, isliye upar ke ⏰ / 🟣 / 🔴 button se customers select karke neeche "Bulk Message" se WhatsApp / Email bhej sakte hain, ya card ka 📞 / ✉️ SMS dabayein. API milne par bas URL daalna hai — message ka data taiyar rehta hai. Aaj API se gaye: <b>${sent}</b></div></div></div>`; }
 async function remCfgSave(){
   const g=id=>{ const e=document.getElementById(id); return e?e.value:''; }, ck=id=>{ const e=document.getElementById(id); return !!(e&&e.checked); };
-  const cf={on:ck('rc_on'),daysBefore:Math.max(1,Math.min(30,parseInt(g('rc_days'),10)||7)),wa:ck('rc_wa'),sms:ck('rc_sms'),email:ck('rc_email'),webhook:g('rc_hook').trim(),tpl:{pre:g('rc_t_pre'),due:g('rc_t_due'),late:g('rc_t_late')}};
+  const cf={on:ck('rc_on'),daysBefore:Math.max(1,Math.min(30,parseInt(g('rc_days'),10)||15)),wa:ck('rc_wa'),sms:ck('rc_sms'),email:ck('rc_email'),webhook:g('rc_hook').trim(),tpl:{pre:g('rc_t_pre'),due:g('rc_t_due'),late:g('rc_t_late')}};
   if(cf.webhook&&!/^https:\/\//i.test(cf.webhook)){ showToast('Webhook URL https:// se shuru hona chahiye'); return; }
   STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{remCfg:cf}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); if(ok===false){ showToast('⚠️ Save nahi hua — internet check karein'); return; } showToast('✅ Reminder settings save ho gayi'); render(); }
 async function remApiSend(){
@@ -1548,9 +1549,10 @@ function renderTrackHub(){
   const role=STATE.session&&STATE.session.role; if(role!=='admin'&&role!=='subadmin') return '';
   const tab=STATE.trTab||'job', per=STATE.trPer||'month', tc=STATE.trTc||'';
   const pill=(k,l)=>`<button class="tabbtn ${tab===k?'active':''}" data-trtab="${k}">${l}</button>`;
-  let h=`<div class="section-title">🧭 Track</div><div class="item-sub" style="margin:0 0 8px;">Job bhejne se close tak, calling, aur customer reminder — sab ek jagah.</div><div class="tabbar">${pill('job','🧾 Job + Travel')}${pill('call','📞 Calling')}${pill('rem','⏰ Reminder')}</div>`;
+  let h=`<div class="section-title">🧭 Track</div><div class="item-sub" style="margin:0 0 8px;">Job bhejne se close tak, calling, aur customer reminder — sab ek jagah.</div><div class="tabbar">${pill('job','🧾 Job + Travel')}${pill('call','📞 Calling')}${pill('rem','⏰ Reminder')}${pill('off','🏢 Office')}</div>`;
   if(tab==='call') return h+tkCallHtml();
   if(tab==='rem') return h+tkRemHtml();
+  if(tab==='off') return h+tkOfficeHtml();
   return h+tkJobHtml(per,tc);
 }
 function tkJobHtml(per,tc){
@@ -1585,6 +1587,14 @@ function tkCallHtml(){
   return `<div style="margin:8px 0;"><div class="field" style="margin:0;"><label>Period</label><select data-trf="cper">${[['today','Aaj'],['week','7 din'],['month','Is mahine'],['all','Sab']].map(([v,l])=>`<option value="${v}" ${per===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">${tile(cs.calls,'Call hui')}${tile(cs.later,'Baad mein')}${tile(cs.amc,'AMC bani')}${tile(L.filter(l=>!l.called&&!conv(l)).length,'Call baaki')}</div>
   <div class="item-sub" style="margin:0 0 8px;">Kul leads: <b>${L.length}</b> · Call ho chuki: <b>${L.filter(l=>l.called).length}</b> · Customer bane: <b>${L.filter(conv).length}</b> · Follow-up due: <b>${L.filter(l=>!l.called&&!conv(l)&&leadCbDue(l)).length}</b></div>`+callReportHtml(); }
+function tkOfficeHtml(){
+  const per=STATE.trOPer||'month', [a,b]=tkRange(per), inR=d=>{ const t=new Date(d+'T12:00:00').getTime(); return t>=a&&t<b; };
+  const cs=callStats(a,b), cmap=new Map(cs.rows.map(r=>[r.id,r]));
+  const people=(STATE.staff||[]).filter(x=>x.role!=='admin'&&x.role!=='technician'&&x.role!=='helper');
+  const sel=`<div class="field" style="margin:8px 0;"><label>Period</label><select data-trf="oper">${[['today','Aaj'],['week','7 din'],['month','Is mahine'],['all','Sab']].map(([v,l])=>`<option value="${v}" ${per===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
+  const rows=people.map(t=>{ const days=Object.keys((STATE.attendance||{})[t.id]||{}).filter(inR).length, cr=cmap.get(t.id);
+    return `<div class="card" style="margin-bottom:6px;"><div class="row-between"><div class="item-name">${esc(t.name)}</div><span class="pill pill-sky" style="font-size:10px;">${esc(roleLabel(t.role))}</span></div><div class="item-sub" style="margin:2px 0 0;">🗓 Hazri: <b>${days} din</b>${cr?' · 📞 Calls: <b>'+cr.calls+'</b> · Baad mein: '+cr.later+' · AMC: '+cr.amc:''}</div></div>`; }).join('');
+  return sel+(rows||'<div class="item-sub">Koi office / telecaller staff nahi.</div>')+'<div class="item-sub" style="margin-top:6px;">Technician ka live GPS route: Team → technician ke naam par dabao.</div>'; }
 function tkRemHtml(){
   const per=STATE.trRFilter||'all', all=getAllDueCustomers(true).filter(c=>['booked','done','notint','wrong'].indexOf(remState(c))<0);
   const rows=all.map(c=>({c,d:daysUntil(c.dueDate)})).filter(x=>x.d<=15&&x.d>=-90).sort((x,y)=>x.d-y.d);
@@ -1598,7 +1608,7 @@ function tkRemHtml(){
     <div class="item-sub" style="margin:2px 0 0;">${esc(c.dueLabel||'Service')} · Due: <b>${fmtDate(c.dueDate)}</b>${c.lastService?' · Pichhli service: '+fmtDate(c.lastService):''}</div>
     <div class="item-sub" style="margin:2px 0 0;">📋 ${esc(stL[s]||s)}${x?' · '+esc(x.by||'')+' · '+tkT(x.t)+(x.note?' · 💬 '+esc(x.note):''):''}</div></div>`; }).join('')||'<div class="item-sub">Is filter me koi customer nahi.</div>'); }
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-trtab]'); if(!t) return; STATE.trTab=t.dataset.trtab; render(); });
-document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.dataset||!t.dataset.trf) return; const k=t.dataset.trf; if(k==='per') STATE.trPer=t.value; else if(k==='tc') STATE.trTc=t.value; else if(k==='cper') STATE.trCPer=t.value; else if(k==='rf') STATE.trRFilter=t.value; render(); });
+document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.dataset||!t.dataset.trf) return; const k=t.dataset.trf; if(k==='per') STATE.trPer=t.value; else if(k==='tc') STATE.trTc=t.value; else if(k==='cper') STATE.trCPer=t.value; else if(k==='oper') STATE.trOPer=t.value; else if(k==='rf') STATE.trRFilter=t.value; render(); });
 
 /* ===== v9.9.38: Calling hub (nav tab) — Telecaller ka sab kuch + Due Service, professional filters ===== */
 function clPerRange(per){ const n=new Date(), d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(), D=864e5;
@@ -1993,7 +2003,7 @@ function areaSelectHtml(id,cur,custs){
   o.forEach(x=>{ map[String(x.n).toLowerCase()]=areaKey(x.n); map[lab(x).toLowerCase()]=areaKey(x.n); });
   if(none) map['area nahi likha']='__none';
   let shown=''; const cs=String(cur||''); if(cs==='__none') shown='Area nahi likha'; else if(cs.charAt(0)==='~') shown=cs.slice(1); else if(cs){ const f=o.find(x=>areaKey(x.n)===cs); shown=f?f.n:cs; }
-  return `<div class="field" style="margin:0 0 10px;"><input id="${id}" list="${id}Dl" value="${esc(shown)}" data-amap="${esc(JSON.stringify(map))}" placeholder="📍 Area — likhein ya list se chunein (khaali = Sab area)" autocomplete="off"><datalist id="${id}Dl">${o.map(x=>`<option value="${esc(x.n)}" label="${esc(lab(x))} (${x.c})"></option>`).join('')}${none?`<option value="Area nahi likha" label="(${none})"></option>`:''}</datalist></div>`;
+  return `<div class="field" style="margin:0 0 10px;"><input id="${id}" list="${id}Dl" value="${esc(shown)}" data-amap="${esc(JSON.stringify(map))}" placeholder="📍 Area chunein (khaali = Sab)" autocomplete="off"><datalist id="${id}Dl">${o.map(x=>`<option value="${esc(x.n)}" label="${esc(lab(x))} (${x.c})"></option>`).join('')}${none?`<option value="Area nahi likha" label="(${none})"></option>`:''}</datalist></div>`;
 }
 const RS_KEY='st_recent_cust_search';
 function recentGet(){ try{ const v=JSON.parse(localStorage.getItem(RS_KEY)||'[]'); return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x).slice(0,8):[]; }catch(e){ return []; } }
@@ -2888,7 +2898,7 @@ function renderUdhaar(){
   const list=rows.filter(x=>inP(x,per)).sort((x,y)=>srt==='amt'?y.r.due-x.r.due:y.a-x.a), custN=new Set(rows.map(x=>x.r.custId||x.r.name)).size, shown=STATE.udShown||40;
   const T=[['all','Kul baaki','#c0392b'],['w1','🟡 0–7 din','#d4a017'],['w4','🟠 8–30 din','#e8820c'],['m3','🔴 31–90 din','#c0392b'],['old','⛔ 90+ din','#7b1f1f']];
   const tile=([k,l,col])=>{ const a=rows.filter(x=>inP(x,k)); return `<div data-udper="${k}" style="cursor:pointer;background:var(--surface);border:1px solid var(--border);border-left:4px solid ${col};border-radius:12px;padding:9px 10px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:19px;font-weight:800;color:${col};">${rupee(sum(a))}</div><div style="font-size:11.5px;color:var(--muted);">${l} · ${a.length} bill</div></div>`; };
-  const card=({r,a,c})=>{ const tone=udTone(a), ph=r.phone||(c&&c.phone)||'', tel=waNum(ph), b=STATE.businessInfo||{}, msg='Namaste '+(r.name||(c&&c.name)||'')+' ji, aapka '+rupee(r.due)+' baaki hai ('+(r.title||'service')+', '+fmtDate(r.date)+'). Kripya payment kar dein'+(b.phone?': '+b.phone:'')+'. Dhanyawad, '+(b.name||'Super Air Cool');
+  const card=({r,a,c})=>{ const tone=udTone(a), ph=r.phone||(c&&c.phone)||'', tel=waNum(ph), b=STATE.businessInfo||{}, msg='Namaste '+(r.name||(c&&c.name)||'')+' ji, aapka '+rupee(r.due)+' baaki hai ('+(r.title||'service')+', '+fmtDate(r.date)+'). Kripya payment kar dein'+(b.payLink?': '+b.payLink:(b.phone?': '+b.phone:''))+'. Dhanyawad, '+(b.name||'Super Air Cool');
     return `<div class="card" style="border-left:5px solid ${tone[0]};"><div class="row-between" style="align-items:flex-start;"><div style="min-width:0;"><span class="pill" style="background:${tone[0]}1f;color:${tone[0]};font-weight:700;">${tone[1]}</span><div class="item-name" style="margin-top:6px;">${r.custId?`<span data-viewcust="${r.custId}" style="cursor:pointer;">${esc(r.name||'Customer')} ›</span>`:esc(r.name||'Customer pata nahi')}</div><div class="item-sub" style="margin:0;">${fmtDate(r.date)} · ${esc(r.title||'')}</div>${ph?`<div class="item-sub" style="margin:0;">📞 ${esc(ph)}</div>`:''}</div><div style="text-align:right;flex:none;"><div class="item-name" style="color:#c0392b;font-size:18px;">${rupee(r.due)}</div><div class="item-sub" style="margin:0;">Bill ${rupee(r.amount)}</div></div></div>
       <div class="card-actions" style="flex-wrap:wrap;gap:6px;">${tel?`<a class="mini-btn primary" href="tel:+${tel}" style="text-decoration:none;">📞 Call</a><a class="mini-btn" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" style="text-decoration:none;">💬 Yaad dilao</a>`:''}<button class="mini-btn" data-act="duerecv" data-id="${r.k}:${r.id}">💵 Paisa Mil Gaya</button></div></div>`; };
   return `<div class="section-title">💳 Baaki Payment</div>
@@ -4863,10 +4873,8 @@ function renderCustomers(){
       <button class="tabbtn ${filterType==='quotation'?'active':''}" data-typefilter="quotation">Quotation (${typeCounts.quotation})</button>
     </div>
     ${areaSelectHtml('custAreaSel',selArea,areaBase)}
-    ${multiAreaHtml(areaBase,filterType)}
+    <div class="toolrow">${multiAreaHtml(areaBase,filterType)}${areaFixHtml()}${lsPanelHtml()}</div>
     ${_ak.length>1?'':areaSummaryHtml(selArea)}
-    ${areaFixHtml()}
-    ${lsPanelHtml()}
     ${otCnt?`<div class="tabbar"><button class="tabbtn ${!STATE.custOt?'active':''}" data-custot="">Sab One-time</button><button class="tabbtn ${STATE.custOt==='amc'?'active':''}" data-custot="amc">🔗 AMC se mila (${otCnt.amc})</button><button class="tabbtn ${STATE.custOt==='alone'?'active':''}" data-custot="alone">Alag — AMC nahi (${otCnt.alone})</button></div>`:''}
     ${filterType==='amc'?`<div class="tabbar"><button class="tabbtn ${!STATE.custStatus?'active':''}" data-custstatus="">Sab AMC (${amcCnt.all})</button><button class="tabbtn ${STATE.custStatus==='active'?'active':''}" data-custstatus="active">🟢 Active (${amcCnt.active})</button><button class="tabbtn ${STATE.custStatus==='expired'?'active':''}" data-custstatus="expired">⚪ Inactive (${amcCnt.inactive})</button><button class="tabbtn ${STATE.custStatus==='lapsed'?'active':''}" data-custstatus="lapsed">🔴 Cancel (${amcCnt.cancel})</button></div>`:''}
     ${filterType==='bill'&&isMoneyRole()?billTabHtml():''}
@@ -5156,7 +5164,7 @@ function renderJobs(){
   const tsel=`<div class="field" style="margin:0 0 10px;"><select id="jobTechFilter"><option value="">👷 Sab technician</option>${techs.map(t=>`<option value="${t.id}" ${tf===t.id?'selected':''}>${esc(t.name)} (${STATE.jobs.filter(j=>j.assignedTo===t.id&&jobIsOpen(j)).length} baaki)</option>`).join('')}<option value="__none" ${tf==='__none'?'selected':''}>🔴 Jo kisi ko assign nahi</option></select></div>`;
   return `
     ${filt?`<div class="row-between" style="margin-bottom:12px;"><div class="pill pill-sky">Filter: ${statusLabel(filt)}${per&&perL[per]?' · '+perL[per]:''}</div><button class="mini-btn" style="flex:none;padding:6px 12px;" id="clearJobFilterBtn">Clear ✕</button></div>`:''}
-    ${(()=>{ const o=base.filter(jobIsOpen), pr=base.filter(jobPriority).length, ds=base.filter(j=>j.status==='done'), amt=isMoneyRole()?ds.reduce((x,j)=>x+(Number(j.amount)||0),0):0; return `<div class="stat-grid" style="margin-bottom:10px;"><div class="stat-card"><div class="stat-num">${base.length}</div><div class="stat-label">Kul Jobs</div></div><div class="stat-card"><div class="stat-num" style="color:var(--amber);">${o.length}</div><div class="stat-label">Baaki</div></div><div class="stat-card"><div class="stat-num" style="color:var(--green);">${ds.length}</div><div class="stat-label">Complete${amt?' · '+rupee(amt):''}</div></div>${pr?`<div class="stat-card" style="background:#fdecea;border:1px solid #c0392b;"><div class="stat-num" style="color:#c0392b;">${pr}</div><div class="stat-label">🔥 Priority</div></div>`:''}</div>`; })()}
+    ${(()=>{ const o=base.filter(jobIsOpen), pr=base.filter(jobPriority).length, ds=base.filter(j=>j.status==='done'), amt=isMoneyRole()?ds.reduce((x,j)=>x+(Number(j.amount)||0),0):0; return `<div class="stat-grid" style="margin-bottom:10px;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));"><div class="stat-card"><div class="stat-num">${base.length}</div><div class="stat-label">Kul Jobs</div></div><div class="stat-card"><div class="stat-num" style="color:var(--amber);">${o.length}</div><div class="stat-label">Baaki</div></div><div class="stat-card"><div class="stat-num" style="color:var(--green);">${ds.length}</div><div class="stat-label">Complete${amt?' · '+rupee(amt):''}</div></div>${pr?`<div class="stat-card" style="background:#fdecea;border:1px solid #c0392b;"><div class="stat-num" style="color:#c0392b;">${pr}</div><div class="stat-label">🔥 Priority</div></div>`:''}</div>`; })()}
     ${isMoneyRole()||STATE.session.role==='subadmin'?`<div class="card-actions" style="margin:0 0 10px;"><button class="mini-btn primary" data-v9="compnew">📢 Nayi Complaint</button><button class="mini-btn" data-v9="cancelrep">✖ Cancel / Nahi gaya report</button></div>`:''}
     ${DJ?'':jobLateWarnHtml()}${tabs}${tsel}${areaSelectHtml('jobAreaSel',jar,[...new Set(STATE.jobs.map(j=>j.customerId))].map(id=>jcm.get(id)).filter(Boolean))}
     <div class="section-title">${filt?'Jobs':(JT_TABS.find(t=>t[0]===tab)||[0,'Jobs'])[1]} (${list.length})</div>
@@ -5963,7 +5971,7 @@ function settingsBody0(role,extra){
   if(role!=='admin'||cur==='account') return installCardHtml()+waModeCardHtml()+(acc?`<div class="card"><div class="item-name">Aapki access</div><div class="item-sub">${acc[0]}<br>${acc[1]}</div></div>`:'')+(role==='admin'?recoveryCardHtml():'');
   if(cur==='dev') return devicesTabHtml();
   const secs=extra.split('<div class="section-title" style="margin-top:20px;">').slice(1).map(x=>'<div class="section-title" style="margin-top:0;">'+x);
-  const map={biz:[0],team:[1,5],data:[3,4,7],mail:[2,6],adv:[8]};
+  const map={biz:[0,9],team:[1,5],data:[3,4,7],mail:[2,6],adv:[8]};
   return (cur==='data'?backupCenterHtml():'')+(map[cur]||[]).map(i=>secs[i]||'').join('')+(cur==='adv'?readsCardHtml():'');
 }
 function logCall(jobId){ const j=STATE.jobs.find(x=>x.id===jobId); if(!j) return; j.history=(j.history||[]).concat({s:'call',t:Date.now(),by:(STATE.session&&STATE.session.name)||'',why:''}); saveKey(SKEY.JOBS,STATE.jobs); }
@@ -6331,6 +6339,11 @@ function renderSettings(){
         <div class="card-actions"><button class="mini-btn primary" id="migrateBtn">🔄 Purana Data Import Karein</button></div></div>
       <div class="section-title" style="margin-top:20px;">Connected Firebase</div>
       <div class="card"><div class="item-sub">Data yahan save ho raha hai (Project):</div><div class="urlbox">${(getFirebaseConfig()||{}).projectId||'—'}</div><div class="card-actions" style="margin-top:10px;"><button class="mini-btn danger" id="disconnectBtn">Disconnect / Change Firebase</button></div></div>
+      <div class="section-title" style="margin-top:20px;">💳 Online Payment & Domain</div>
+      <div class="card"><div class="item-sub" style="margin-bottom:8px;">Razorpay (ya koi bhi) <b>Payment Link / Payment Page</b> ka URL yahan daalein. Baaki Payment ke "💬 Yaad dilao" message me ye link khud lag jayega. Razorpay ki secret key yahan kabhi mat daalein.</div>
+        <div class="field"><label>Payment link (https://rzp.io/l/… )</label><input id="pc_link" placeholder="https://rzp.io/l/aapka-link" value="${esc((b&&b.payLink)||'')}"></div>
+        <div class="field"><label>Apna domain (sirf yaad ke liye, jaise app.superaircool.in)</label><input id="pc_domain" placeholder="app.example.in" value="${esc((b&&b.domain)||'')}"></div>
+        <div class="card-actions"><button class="mini-btn primary" data-act="paycfgsave">💾 Save</button></div></div>
     `;
   }
   return `
@@ -6811,6 +6824,7 @@ function bindShellEvents(){
     else if(act==='clmore'){ STATE.clShown=(STATE.clShown||40)+40; render(); }
     else if(act==='remautoopen'){ STATE.remAutoOpen=!STATE.remAutoOpen; render(); }
     else if(act==='remcfgsave'){ await remCfgSave(); }
+    else if(act==='paycfgsave'){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():''; }, lk=g('pc_link'); if(lk&&!/^https:\/\//i.test(lk)){ showToast('Link https:// se shuru hona chahiye'); return; } STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{payLink:lk,domain:g('pc_domain')}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'✅ Save ho gaya'); render(); }
     else if(act==='remapisend'){ await remApiSend(); }
     else if(act==='remstage'){ const k=el.dataset.k; STATE.remPer=k==='pre'?'week':k==='due'?'today':'lateall'; STATE.remFilter='all'; STATE.remShown=50; STATE.remSel={}; remStageList(k).forEach(c=>{ STATE.remSel[c.id]=true; }); STATE.remBulkOpen=true; STATE.waDone={}; render(); showToast('Select ho gaye — neeche Bulk Message se WhatsApp / Email bhejein'); }
     else if(act==='mtab'){ MONEY.tab=id; render(); }
