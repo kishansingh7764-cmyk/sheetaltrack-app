@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.65">
+<meta name="st-build" content="9.9.67">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -394,7 +394,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.65';
+const APP_BUILD='9.9.67';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -5014,7 +5014,7 @@ function renderLeads(){
   const m=STATE.subLeadMode==='mine'?'mine':'all';
   return `<div class="tabbar"><button class="tabbtn ${m==='all'?'active':''}" data-act="leadmode" data-mode="all">📋 Sab Leads</button><button class="tabbtn ${m==='mine'?'active':''}" data-act="leadmode" data-mode="mine">📞 Meri Leads (${n})</button></div>`+html;
 }
-function leadBucketLine(arr){ const L={amc:'📋 AMC',already:'🔁 Pehle se AMC',followup:'⏰ Follow-up',owncb:'↩️ Own CB',called:'📞 Call Hui',amcdone:'✅ Ban Gayi',closed:'🗂 Band'}, c={}; arr.forEach(l=>{ const k=leadBucket(l); if(k) c[k]=(c[k]||0)+1; }); return Object.keys(L).map(k=>`<span class="pill pill-sky" style="margin:2px 4px 2px 0;">${L[k]}: ${c[k]||0}</span>`).join(''); }
+function leadBucketLine(arr){ const L={amc:'📋 AMC',already:'🔁 Pehle se AMC',followup:'⏰ Follow-up',owncb:'↩️ Own CB',called:'📞 Call hui, AMC baaki',amcdone:'✅ Ban Gayi',closed:'🗂 Band'}, c={}; arr.forEach(l=>{ const k=leadBucket(l); if(k) c[k]=(c[k]||0)+1; }); return Object.keys(L).map(k=>`<span class="pill pill-sky" style="margin:2px 4px 2px 0;">${L[k]}: ${c[k]||0}</span>`).join(''); }
 function renderLeadsInner(){
   if(focusIs('leadun','leadfu')&&(STATE.session.role==='admin'||STATE.session.role==='subadmin')){
     const t=todayStr(), open=(STATE.leads||[]).filter(l=>!l.called&&!l.convertedJobId&&!l.dismissed), L=STATE.focus.k==='leadun'?open.filter(l=>!l.assignedTo&&!l.assignedName):open.filter(l=>l.followUpDate&&l.followUpDate<=t).sort((a,b)=>a.followUpDate.localeCompare(b.followUpDate));
@@ -5054,16 +5054,16 @@ function renderLeadsInner(){
     <div class="field" style="margin:0 0 10px;"><select id="leadTcSel"><option value="">👥 Sab telecaller (Total)</option>${callers0.map(t=>`<option value="${t.id}" ${STATE.leadTc===t.id?'selected':''}>${esc(t.name)}${t.role==='subadmin'?' (Sub-admin)':''}</option>`).join('')}</select></div>
     ${STATE.leadTc?`<div class="item-sub" style="background:var(--sky-pale);border-radius:8px;padding:6px 10px;margin:-4px 0 10px;">Filter: <b>${esc(nStaff(STATE.leadTc))}</b> — neeche sab tabs, month-wise aur total sirf iski leads ke hain.</div>`:''}
     ${(role==='admin'||role==='subadmin')?callReportHtml():''}
-    ${(()=>{ const tot=leads.filter(l=>!l.dismissed); return callers.length?xCard('lt',`<div class="item-name">📊 Telecaller-wise${STATE.leadTc?' — '+esc(nStaff(STATE.leadTc)):' (Total)'}</div><div class="item-sub" style="margin-top:2px;">Total <b>${tot.length}</b> leads · <b>${tot.filter(l=>l.called).length}</b> call hui · <b>${tot.filter(l=>l.convertedJobId||l.markedDone).length}</b> AMC bani</div><div style="margin-top:4px;">${leadBucketLine(leads)}</div>`,'',summary):`<div class="card"><div class="item-sub">Abhi koi Telecaller nahi hai. Team mein "Telecaller" role se add karein.</div></div>`; })()}
+    ${(()=>{ const tot=leads.filter(l=>!l.dismissed); return callers.length?xCard('lt',`<div class="item-name">📊 Telecaller-wise${STATE.leadTc?' — '+esc(nStaff(STATE.leadTc)):' (Total)'}</div><div class="item-sub" style="margin-top:2px;">Total <b>${tot.length}</b> leads · <b>${tot.filter(l=>l.called).length}</b> call hui · <b>${tot.filter(l=>l.convertedJobId||l.markedDone).length}</b> AMC bani</div>`,'',summary):`<div class="card"><div class="item-sub">Abhi koi Telecaller nahi hai. Team mein "Telecaller" role se add karein.</div></div>`; })()}
     ${months.length?(()=>{ const tot=leads.filter(l=>!l.dismissed); return xCard('lm',`<div class="item-name">📅 Month-wise (kis mahine kitni AMC bani)</div><div class="item-sub" style="margin-top:2px;">${months.length} mahine · Total <b>${tot.length}</b> leads · <b>${tot.filter(l=>l.called).length}</b> call hui · <b>${tot.filter(l=>l.convertedJobId||l.markedDone).length}</b> AMC bani</div>`,'',monthRows); })():''}
     ${(()=>{ const B={amc:[],already:[],followup:[],owncb:[],called:[],amcdone:[],closed:[]}; leads.forEach(l=>{ const k=leadBucket(l); if(k) B[k].push(l); });
       B.amc.sort((a,b)=>(b.updAt||b.createdAt||0)-(a.updAt||a.createdAt||0));
       B.followup.sort((a,b)=>(a.followUpDate||todayStr()).localeCompare(b.followUpDate||todayStr()));
       const tab=STATE.leadTab&&B[STATE.leadTab]?STATE.leadTab:'amc', mf=(tab==='amcdone'&&STATE.leadMonth)?STATE.leadMonth:'', list=mf?B[tab].filter(l=>monthKey(l)===mf):B[tab], lim=STATE.leadsShown||40;
-      const tabs=[['amc','📋 AMC'],['already','🔁 Pehle se AMC'],['followup','⏰ Follow-up'],['owncb','↩️ Own CB'],['called','📞 Call Hui'],['amcdone','✅ Ban Gayi'],['closed','🗂 Band']];
+      const tabs=[['amc','📋 AMC'],['already','🔁 Pehle se AMC'],['followup','⏰ Follow-up'],['owncb','↩️ Own CB'],['called','📞 Call hui, AMC baaki'],['amcdone','✅ Ban Gayi'],['closed','🗂 Band']];
       const hint={amc:'AMC ho chuki lagti hai (sheet ✅ ya ONLINE/CASH) — review karke AMC bana dein',already:'Ye customer app mein pehle se AMC mein hain (chal rahi) — dobara AMC banane ki zarurat nahi. Done mark kar dein',followup:'CB / LATER / BAAD ME — baad mein call karni hai',owncb:'OWN CB — customer ne khud call back kiya/karega',called:'Call ho gayi — AMC ya One-time banana baaki',amcdone:'AMC / One-time ban chuki leads — poora detail',closed:'Band ki hui leads (na AMC, na One-time) — wapas khol sakte hain'}[tab];
       const mBanner=mf?`<div class="card" style="background:var(--sky-pale);"><div class="row-between"><div class="item-sub" style="margin:0;font-weight:600;">📅 ${new Date(mf+'-01').toLocaleString('en-IN',{month:'long',year:'numeric'})} ki AMC / One-time (${list.length})</div><button class="mini-btn" data-act="leadmonthclear">Sab dikhayein</button></div></div>`:'';
-      return `<div id="leadTabs"></div><div class="tabbar">${tabs.map(t=>`<button class="tabbtn ${t[0]===tab?'active':''}" data-act="leadtab" data-tab="${t[0]}">${t[1]} (${B[t[0]].length})</button>`).join('')}</div><div class="item-sub" style="margin:-6px 0 10px;">${hint}</div>${tab==='already'&&list.length?`<button class="mini-btn primary" style="margin:0 0 10px;" data-act="leadalldone">✅ Sabko Done Mark Karein (${list.length})</button>`:''}${tab==='amc'?`<button class="mini-btn primary" style="margin:0 0 10px;" data-act="bulkdone">📋 Dusri file se Check / Done</button>`:''}${mBanner}`
+      return `<div id="leadTabs"></div><div class="jtrow">${tabs.map(t=>`<button class="tabbtn ${t[0]===tab?'active':''}" data-act="leadtab" data-tab="${t[0]}">${t[1]} <b>${B[t[0]].length}</b></button>`).join('')}</div><div class="item-sub" style="margin:0 0 10px;font-size:11.5px;">${hint}</div>${tab==='already'&&list.length?`<button class="mini-btn primary" style="margin:0 0 10px;" data-act="leadalldone">✅ Sabko Done Mark Karein (${list.length})</button>`:''}${tab==='amc'?`<button class="mini-btn primary" style="margin:0 0 10px;" data-act="bulkdone">📋 Dusri file se Check / Done</button>`:''}${mBanner}`
       +(list.length===0?`<div class="empty-state"><span class="ic">✅</span><p>Is tab mein abhi kuch nahi hai.</p></div>`:list.slice(0,lim).map(tab==='amcdone'?convertedLeadCard:tab==='already'?alreadyLeadCard:adminLeadCard).join('')+(list.length>lim?`<button class="ghost-btn" data-act="leadsmore" style="margin-top:10px;">Aur dikhayein (${list.length-lim} baaki)</button>`:'')); })()}`;
 }
 function renderTelecallerProfile(){
@@ -5824,7 +5824,7 @@ function leadHistoryHtml(l,full){
 }
 function leadDetailInner(d){
   const l=(STATE.leads||[]).find(x=>x.id===d.id); if(!l) return `<div class="modal-head"><h3>Lead</h3><button class="close-x" id="modalClose">×</button></div><div class="empty-state"><p>Lead nahi mili.</p></div>`;
-  const b=leadBucket(l), BL={amc:'📋 AMC tab',already:'🔁 Pehle se AMC',followup:'⏰ Follow-up',owncb:'↩️ Own CB',called:'📞 Call Hui',amcdone:'✅ Ban Gayi',closed:'🗂 Band','':'Naya'};
+  const b=leadBucket(l), BL={amc:'📋 AMC tab',already:'🔁 Pehle se AMC',followup:'⏰ Follow-up',owncb:'↩️ Own CB',called:'📞 Call hui, AMC baaki',amcdone:'✅ Ban Gayi',closed:'🗂 Band','':'Naya'};
   const acts=(l.convertedJobId||l.markedDone)?'':(l.dismissed?`<button class="mini-btn primary" data-act="leadreopen" data-id="${l.id}">↩️ Wapas Kholein</button>`:`<button class="mini-btn primary" data-act="leadjob" data-id="${l.id}">➕ Job Banao (AMC)</button><button class="mini-btn" data-act="leadonetime" data-id="${l.id}">🔧 One-time Service</button><button class="mini-btn danger" data-act="leaddismiss" data-id="${l.id}">✖ Band Karo</button>`);
   return `<div class="modal-head"><h3>📇 Lead Detail</h3><button class="close-x" id="modalClose">×</button></div>
     <div class="card"><div class="row-between" style="align-items:flex-start;gap:8px;"><div style="min-width:0;"><div class="item-name">${esc(l.customer||'—')}</div><div class="item-sub">📞 ${esc(l.mobile||l.resTel||'')}${l.product?' · '+esc(l.product):''}</div>${leadSrcHtml(l)}</div><span class="pill pill-sky">${esc(BL[b]||'')}</span></div>
