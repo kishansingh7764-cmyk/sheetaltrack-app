@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.67">
+<meta name="st-build" content="9.9.70">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -394,7 +394,7 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.67';
+const APP_BUILD='9.9.70';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -5054,8 +5054,9 @@ function renderLeadsInner(){
     <div class="field" style="margin:0 0 10px;"><select id="leadTcSel"><option value="">👥 Sab telecaller (Total)</option>${callers0.map(t=>`<option value="${t.id}" ${STATE.leadTc===t.id?'selected':''}>${esc(t.name)}${t.role==='subadmin'?' (Sub-admin)':''}</option>`).join('')}</select></div>
     ${STATE.leadTc?`<div class="item-sub" style="background:var(--sky-pale);border-radius:8px;padding:6px 10px;margin:-4px 0 10px;">Filter: <b>${esc(nStaff(STATE.leadTc))}</b> — neeche sab tabs, month-wise aur total sirf iski leads ke hain.</div>`:''}
     ${(role==='admin'||role==='subadmin')?callReportHtml():''}
-    ${(()=>{ const tot=leads.filter(l=>!l.dismissed); return callers.length?xCard('lt',`<div class="item-name">📊 Telecaller-wise${STATE.leadTc?' — '+esc(nStaff(STATE.leadTc)):' (Total)'}</div><div class="item-sub" style="margin-top:2px;">Total <b>${tot.length}</b> leads · <b>${tot.filter(l=>l.called).length}</b> call hui · <b>${tot.filter(l=>l.convertedJobId||l.markedDone).length}</b> AMC bani</div>`,'',summary):`<div class="card"><div class="item-sub">Abhi koi Telecaller nahi hai. Team mein "Telecaller" role se add karein.</div></div>`; })()}
-    ${months.length?(()=>{ const tot=leads.filter(l=>!l.dismissed); return xCard('lm',`<div class="item-name">📅 Month-wise (kis mahine kitni AMC bani)</div><div class="item-sub" style="margin-top:2px;">${months.length} mahine · Total <b>${tot.length}</b> leads · <b>${tot.filter(l=>l.called).length}</b> call hui · <b>${tot.filter(l=>l.convertedJobId||l.markedDone).length}</b> AMC bani</div>`,'',monthRows); })():''}
+    ${(()=>{ const tot=leads.filter(l=>!l.dismissed), rep=(STATE.leadRep==='mo'&&months.length)?'mo':'tc', open=!!STATE.leadRepOpen; if(!callers.length&&!months.length) return `<div class="card"><div class="item-sub">Abhi koi Telecaller nahi hai. Team mein "Telecaller" role se add karein.</div></div>`;
+      const seg=(k,l)=>`<button class="tabbtn ${rep===k?'active':''}" data-act="leadrep" data-k="${k}" style="flex:1;">${l}</button>`;
+      return `<div class="card"><div class="item-name">📊 Report${rep==='tc'&&STATE.leadTc?' — '+esc(nStaff(STATE.leadTc)):''}</div><div class="tabbar" style="margin:6px 0;">${seg('tc','👥 Telecaller-wise')}${months.length?seg('mo','📅 Month-wise'):''}</div><div class="item-sub" style="margin:0;">${rep==='mo'?months.length+' mahine · ':''}Total <b>${tot.length}</b> leads · <b>${tot.filter(l=>l.called).length}</b> call hui · <b>${tot.filter(l=>l.convertedJobId||l.markedDone).length}</b> AMC bani</div><div class="item-sub" data-act="leadrepopen" style="text-align:right;color:var(--teal);font-weight:600;margin:4px 0 0;cursor:pointer;">${open?'▲ Kam dikhayein':'▼ Poora dekhein'}</div>${open?`<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:8px;">${rep==='mo'?monthRows:summary}</div>`:''}</div>`; })()}
     ${(()=>{ const B={amc:[],already:[],followup:[],owncb:[],called:[],amcdone:[],closed:[]}; leads.forEach(l=>{ const k=leadBucket(l); if(k) B[k].push(l); });
       B.amc.sort((a,b)=>(b.updAt||b.createdAt||0)-(a.updAt||a.createdAt||0));
       B.followup.sort((a,b)=>(a.followUpDate||todayStr()).localeCompare(b.followUpDate||todayStr()));
@@ -6466,6 +6467,8 @@ function modalHtml(){
       ${cm?'':pastAmcHtml('jobPast',false)}
       <button class="primary-btn" id="modalSave">${cm?'Complaint Darj Karein':'Job Assign Karein'}</button>`;
     setTimeout(wireJobType,0); setTimeout(paintCompPrev,0); setTimeout(paintAmcNote,0); setTimeout(wireJobDateLeaveCheck,0);
+  } else if(activeModal.type==='guide'){
+    inner=guideInner();
   } else if(activeModal.type==='navMore'){
     const _nv=navItemsFor(STATE.session.role), _sp=navSplit(_nv), items=_sp.extra.length?_sp.extra:_nv.slice(4);
     inner=`<div class="modal-head"><h3>☰ Aur Menu</h3><button class="close-x" id="modalClose">×</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${items.map(n=>`<button class="ghost-btn" data-act="gonav" data-id="${n.v}" style="padding:16px 8px;font-size:14px;"><div style="font-size:24px;">${n.ic}</div>${n.label}</button>`).join('')}${(isMoneyRole()||STATE.session.role==='subadmin')?`<button class="ghost-btn" data-v9="compnew" style="padding:16px 8px;font-size:14px;"><div style="font-size:24px;">📢</div>Nayi Complaint</button><button class="ghost-btn" data-v9="cancelrep" style="padding:16px 8px;font-size:14px;"><div style="font-size:24px;">✖</div>Cancel / Nahi gaya report</button>`:''}</div>`;
@@ -6811,6 +6814,8 @@ function bindShellEvents(){
     else if(act==='fixamt'){ if(!isMoneyRole()) return; const rw=moneyRows().find(r=>String(r.id)===id&&r.k===el.dataset.k); if(!rw){ showToast('Entry nahi mili'); return; } activeModal={type:'fixAmt',data:{id:rw.id,k:rw.k,name:rw.name,title:rw.title,amount:rw.amount,date:rw.date}}; render(); }
     else if(act==='billmkcust'){ await billsMakeCustomers(); }
     else if(act==='fixdate'){ if(!isMoneyRole()) return; const rw=moneyRows().find(r=>String(r.id)===id&&r.k===el.dataset.k); if(!rw){ showToast('Entry nahi mili'); return; } activeModal={type:'fixDate',data:{id:rw.id,k:rw.k,name:rw.name,title:rw.title,amount:rw.amount,date:rw.date}}; render(); }
+    else if(act==='leadrep'){ STATE.leadRep=el.dataset.k; render(); }
+    else if(act==='leadrepopen'){ STATE.leadRepOpen=!STATE.leadRepOpen; render(); }
     else if(act==='jobtab'){ STATE.jobTab=el.dataset.tab; STATE.jobsShown=60; render(); }
     else if(act==='billmore'){ STATE.billShown=(STATE.billShown||60)+60; render(); }
     else if(act==='custmore'){ STATE.custShown=(STATE.custShown||60)+60; render(); }
@@ -9290,6 +9295,54 @@ const HELP_NEW=[
  ['Settings → Backup se Total Excel download karo. Har sheet ke header par ▼ se filter / sort chalta hai.','Download the Total Excel from Settings → Backup. Every sheet header has ▼ to filter / sort.','सेटिंग्स → बैकअप से टोटल एक्सेल डाउनलोड करो। हर शीट के हेडर पर ▼ से फ़िल्टर / सॉर्ट चलता है।'],
  ['Dashboard sheet ke mahina dropdown se mahina badlo, saare report apne aap badal jaate hain.','Change the month in the Dashboard dropdown; all reports update automatically.','डैशबोर्ड शीट के महीना ड्रॉपडाउन से महीना बदलो, सारी रिपोर्ट अपने आप बदल जाती हैं।'],
  ['Raw Data sheet me naya AMC data copy-paste karo (A3 se), Raw Summary khud hisaab bana deti hai.','Paste new AMC data into the Raw Data sheet (from A3); Raw Summary calculates automatically.','Raw Data शीट में नया AMC डेटा (A3 से) पेस्ट करो, Raw Summary खुद हिसाब बना देती है।']]}];
+/* ===== v9.9.70: 🎬 Awaaz wala guide — har role ke liye, English / हिंदी, phone ki awaaz se bolta hai ===== */
+const GD_ADMIN=[
+ ['🏠','Home','होम','Top four tiles show Total Customers, Service Due Soon, Total Jobs and Technicians Live. Below them are urgent work, task status, the last six months of earnings and today\'s calls.','ऊपर चार टाइल हैं: कुल ग्राहक, सर्विस ड्यू, कुल जॉब और टेक्नीशियन लाइव। उनके नीचे ज़रूरी काम, टास्क स्टेटस, पिछले छह महीने की कमाई और आज की कॉल दिखती हैं।'],
+ ['🧾','Jobs','जॉब','Tap the tiles Total, Pending or Complete to filter. Use the tabs Today, Other date, Unassigned, Assigned, Complaint and Cancel. Assign a technician from the job card. Late jobs are listed in order.','कुल, बाकी या कम्प्लीट टाइल दबाकर फ़िल्टर करें। टैब हैं: आज, दूसरी तारीख, अनअसाइन, असाइन, शिकायत और कैंसिल। जॉब कार्ड से टेक्नीशियन असाइन करें। लेट जॉब क्रम से दिखती हैं।'],
+ ['👥','Customers','ग्राहक','Search by name or number. Colour tags show AMC, brand, area and how old the customer is. Use the Call, Create Job and New AMC buttons on the card.','नाम या नंबर से खोजें। रंग वाले टैग में AMC, ब्रांड, एरिया और ग्राहक कितना पुराना है, यह दिखता है। कार्ड पर कॉल, जॉब बनाओ और नया AMC के बटन हैं।'],
+ ['📞','Calling','कॉलिंग','In the telecaller report, tap any tile to open those leads. Tap a telecaller\'s name to see each call with the customer details and remarks.','टेलीकॉलर रिपोर्ट में किसी भी टाइल को दबाएँ, उसकी लीड खुल जाएँगी। टेलीकॉलर के नाम पर दबाएँ तो हर कॉल के साथ ग्राहक की जानकारी और रिमार्क दिखते हैं।'],
+ ['⏰','Due Service','सर्विस ड्यू','The next service is due 90 days after the last service, and the customer shows up 15 days early. The order is today first, then 1, 2, 3 days, then late. Tap a colour to filter.','अगली सर्विस पिछली सर्विस के 90 दिन बाद ड्यू होती है, और ग्राहक 15 दिन पहले से लिस्ट में आ जाता है। क्रम है: पहले आज, फिर 1, 2, 3 दिन, फिर लेट। किसी रंग को दबाकर फ़िल्टर करें।'],
+ ['🧭','Track','ट्रैक','Track shows each job from created to closed with the time taken and travel. It also has calling totals and customer reminders in one place.','ट्रैक में हर जॉब बनने से बंद होने तक, लगे समय और यात्रा के साथ दिखती है। कॉलिंग का कुल हिसाब और ग्राहक रिमाइंडर भी एक ही जगह मिलते हैं।'],
+ ['📊','Excel backup','एक्सेल बैकअप','Go to Settings, then Data and Backup, to download the full Excel. Every sheet has filters. Pick the month in the Dashboard sheet and everything changes. Paste new AMC data in the Raw Data sheet.','सेटिंग्स में डेटा और बैकअप पर जाकर पूरा एक्सेल डाउनलोड करें। हर शीट में फ़िल्टर हैं। डैशबोर्ड शीट में महीना चुनें तो सब बदल जाता है। नया AMC डेटा Raw Data शीट में पेस्ट करें।'],
+ ['🔄','Tips','टिप्स','Pull down from the top of the screen to refresh. The question mark button opens Help. Put your payment link in Settings so it goes in the dues reminder message.','रिफ्रेश करने के लिए स्क्रीन के ऊपर से नीचे खींचें। सवाल वाला बटन हेल्प खोलता है। सेटिंग्स में अपना पेमेंट लिंक डालें, वह बकाया रिमाइंडर मैसेज में लग जाएगा।']];
+const GD_ROLES=[['admin','👑 Admin'],['subadmin','🧑‍💼 Office'],['telecaller','📞 Telecaller'],['technician','🔧 Technician'],['helper','🧰 Helper']];
+const GD={role:'',lang:'',i:0,playing:false,timer:0};
+function gdSteps(){
+  const r=GD.role==='helper'?'technician':GD.role;
+  if(r==='admin') return GD_ADMIN.map(x=>({e:x[0],t:[x[1],x[1],x[2]],en:x[3],hi:x[4]}));
+  if(r==='subadmin') return [0,1,2,4,3,7].map(i=>GD_ADMIN[i]).map(x=>({e:x[0],en:x[3],hi:x[4],t:[x[1],x[1],x[2]]}));
+  const X=helpExtra(1), H=helpExtra(2), src=(r==='telecaller'?X.tele:X.tech), srcH=(r==='telecaller'?H.tele:H.tech), em=r==='telecaller'?['⏰','📇','📞','📝','💰','🚪']:['⏰','📋','▶️','✅','🧾','🚪'];
+  return src.i.map((it,k)=>({e:em[k]||'➡️',t:['Step '+(k+1),'Step '+(k+1),'स्टेप '+(k+1)],en:String(it[1]).replace(/^Step \d+ — /,''),hi:String(srcH.i[k][2]).replace(/^स्टेप \d+ — /,'')}));
+}
+function gdStop(){ try{ speechSynthesis.cancel(); }catch(e){} clearTimeout(GD.timer); GD.playing=false; }
+function gdVoice(lang){ try{ const v=speechSynthesis.getVoices(); return (lang==='hi'?v.find(x=>/^hi/i.test(x.lang)):(v.find(x=>/^en[-_]IN/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))))||null; }catch(e){ return null; } }
+function gdSpeak(){
+  const st=gdSteps()[GD.i]; if(!st) return; clearTimeout(GD.timer); try{ speechSynthesis.cancel(); }catch(e){}
+  const lang=GD.lang==='hi'?'hi':'en', txt=(lang==='hi'?st.t[2]:st.t[1])+'. '+(lang==='hi'?st.hi:st.en), next=()=>{ if(!GD.playing) return; if(GD.i<gdSteps().length-1){ GD.i++; gdPaint(); gdSpeak(); } else { GD.playing=false; gdPaint(); } };
+  const v=gdVoice(lang); if(!('speechSynthesis' in window)||!v){ GD.noVoice=true; GD.timer=setTimeout(next,Math.max(5000,txt.length*70)); gdPaint(); return; }
+  GD.noVoice=false; const u=new SpeechSynthesisUtterance(txt); u.voice=v; u.lang=v.lang; u.rate=0.92; u.onend=()=>setTimeout(next,500); u.onerror=()=>{ GD.timer=setTimeout(next,4000); }; speechSynthesis.speak(u);
+}
+function gdPaint(){
+  const box=document.getElementById('gdBox'); if(!box) return; const S=gdSteps(), st=S[GD.i]||S[0], hi=GD.lang==='hi', me=STATE.session.role, adm=me==='admin';
+  const roleChips=adm?`<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;">${GD_ROLES.map(([k,l])=>`<button class="mini-btn ${GD.role===k?'primary':''}" data-gd="role" data-k="${k}" style="flex:none;">${l}</button>`).join('')}</div>`:'';
+  box.innerHTML=`${roleChips}<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><div class="item-sub" style="margin:0;">${GD.i+1} / ${S.length}</div><div><button class="mini-btn ${!hi?'primary':''}" data-gd="lang" data-k="en">English</button> <button class="mini-btn ${hi?'primary':''}" data-gd="lang" data-k="hi">हिंदी</button></div></div>
+  <div style="background:linear-gradient(135deg,#0C4352,#146A80);color:#fff;border-radius:16px;padding:22px 16px;text-align:center;min-height:210px;"><div style="font-size:56px;line-height:1.1;">${st.e}</div><div style="font-size:20px;font-weight:800;margin:8px 0;">${esc(hi?st.t[2]:st.t[1])}</div><div style="font-size:15px;line-height:1.55;opacity:.95;">${esc(hi?st.hi:st.en)}</div></div>
+  <div style="display:flex;gap:4px;justify-content:center;margin:10px 0;">${S.map((x,k)=>`<span style="width:${k===GD.i?20:8}px;height:8px;border-radius:4px;background:${k===GD.i?'var(--teal)':'var(--border)'};"></span>`).join('')}</div>
+  <div style="display:flex;gap:8px;"><button class="ghost-btn" data-gd="prev" style="flex:1;margin:0;">‹ ${hi?'पीछे':'Back'}</button><button class="primary-btn" data-gd="play" style="flex:2;margin:0;">${GD.playing?'⏸ '+(hi?'रोकें':'Pause'):'▶ '+(hi?'चलाएँ (आवाज़ के साथ)':'Play with voice')}</button><button class="ghost-btn" data-gd="next" style="flex:1;margin:0;">${hi?'आगे':'Next'} ›</button></div>
+  ${GD.noVoice?`<div class="item-sub" style="margin-top:8px;">${hi?'इस फोन में हिंदी आवाज़ नहीं मिली, इसलिए सिर्फ़ लिखा हुआ चलेगा। फोन की Settings → Text-to-speech में Hindi आवाज़ जोड़ें।':'No voice for this language was found on this phone, so the text will play without sound. Add the voice in phone Settings → Text-to-speech.'}</div>`:''}`;
+}
+function guideInner(){ if(!GD.role){ const r=STATE.session.role; GD.role=r; } if(!GD.lang) GD.lang=(typeof LANG!=='undefined'&&LANG==='en')?'en':'hi'; return `<div class="modal-head"><h3>🎬 ${GD.lang==='hi'?'आवाज़ वाला गाइड':'Voice guide'}</h3><button class="close-x" id="modalClose">×</button></div><div id="gdBox"></div>`; }
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-gd]'); if(t){ const a=t.dataset.gd;
+    if(a==='open'){ GD.role=STATE.session.role; GD.i=0; GD.lang=''; gdStop(); activeModal={type:'guide',data:{}}; render(); setTimeout(gdPaint,0); return; }
+    if(a==='role'){ GD.role=t.dataset.k; GD.i=0; gdStop(); gdPaint(); return; }
+    if(a==='lang'){ GD.lang=t.dataset.k; const was=GD.playing; gdStop(); gdPaint(); if(was){ GD.playing=true; gdSpeak(); gdPaint(); } return; }
+    if(a==='next'||a==='prev'){ const n=gdSteps().length, was=GD.playing; GD.i=Math.max(0,Math.min(n-1,GD.i+(a==='next'?1:-1))); gdStop(); if(was){ GD.playing=true; gdSpeak(); } gdPaint(); return; }
+    if(a==='play'){ if(GD.playing){ gdStop(); } else { GD.playing=true; if(GD.i>=gdSteps().length-1&&false) GD.i=0; gdSpeak(); } gdPaint(); return; } }
+  if(e.target.closest&&(e.target.closest('#modalClose')||e.target.classList.contains('modal-overlay')||e.target.classList.contains('modal-bg'))) gdStop(); },true);
+setInterval(()=>{ if(GD.playing&&!(activeModal&&activeModal.type==='guide')) gdStop(); },700);
+try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>{}; }catch(e){}
+
 function helpHtml(){
   const li=LANG==='en'?1:LANG==='hi'?2:0, role=STATE.session.role, admin=role==='admin';
   const sel=admin?(STATE.helpRole||''):'', mapR=sel==='helper'?'technician':sel;
@@ -9298,7 +9351,8 @@ function helpHtml(){
   const chips=admin?`<div style="margin:6px 0 10px;overflow-x:auto;white-space:nowrap;">${[['','🌐 Sab']].concat(HELP_VID_KEYS).map(([k,l])=>`<button class="mini-btn ${sel===k?'primary':''}" data-v9="helprole" data-id="${k}" style="margin-right:6px;">${l}</button>`).join('')}</div>`:'';
   return `<div class="row-between sticky-back"><button class="ghost-btn" style="width:auto;padding:8px 14px;margin-top:0;" data-v9="helpback">‹ ${li===1?'Back':li===2?'वापस':'Wapas'}</button><button class="mini-btn" data-v9="lang" data-id="${LANGS[(LANGS.indexOf(LANG)+1)%3]}">🌐 ${LANG_LABEL[LANG]}</button></div>
   <div class="section-title">❓ ${li===1?'Help':li===2?'मदद':'Help / Madad'}</div>
-  ${chips}${helpVideoBox(li,role,sel)}
+  <div class="card"><div class="item-name">🎬 ${li===2?'आवाज़ वाला गाइड':li===1?'Voice guide':'Awaaz wala guide'}</div><div class="item-sub" style="margin:4px 0 8px;">${li===1?'Step-by-step video-style guide for your role, spoken in English or Hindi.':li===2?'आपके काम के लिए स्टेप-बाय-स्टेप गाइड, अंग्रेज़ी या हिंदी में आवाज़ के साथ।':'Aapke kaam ke liye step-by-step guide, English ya Hindi me awaaz ke saath.'}</div><button class="primary-btn" data-gd="open" style="margin:0;">▶ ${li===1?'Start guide':li===2?'गाइड शुरू करें':'Guide shuru karein'}</button></div>
+  ${chips}${(admin&&!sel)||role==='subadmin'?`<div class="card" id="hvLocal"><div class="item-name">🎬 Poora app kaise use karein (video)</div><video controls playsinline preload="none" poster="" src="help.mp4" style="width:100%;max-height:70vh;border-radius:12px;margin-top:8px;background:#0c4352;" onerror="var c=document.getElementById('hvLocal');if(c){c.style.display='none';}"></video><div class="item-sub" style="margin:6px 0 0;">Chhota guide video: Home, Jobs, Customers, Calling, Due Service, Track aur Backup.</div></div>`:''}${helpVideoBox(li,role,sel)}
   <div class="card" style="border:1px solid var(--teal);"><div class="row-between"><div><div class="item-name">💰 ${li===1?'Refer and earn':li===2?'रेफ़र करो, कमाओ':'Refer karo, kamao'}</div><div class="item-sub" style="margin:2px 0 0;">${li===1?'Refer anyone and earn a reward.':li===2?'किसी को भी रेफ़र करो और इनाम पाओ।':'Kisi ko bhi refer karo aur reward kamao.'}</div></div><button class="mini-btn primary" data-v9="refer">${li===1?'Open':li===2?'खोलें':'Kholein'}</button></div></div>
   ${list.map((s,k)=>`<details class="card" ${k===0?'open':''}><summary class="item-name" style="cursor:pointer;">${s.t[li]}</summary>${s.i.map(x=>`<div class="item-sub" style="margin:8px 0;line-height:1.6;">${/^Step \d|^स्टेप \d/.test(x[li])?'':'• '}${esc(x[li])}</div>`).join('')}</details>`).join('')}`;
 }
