@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.75">
+<meta name="st-build" content="9.9.76">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -392,13 +392,19 @@ button,.primary-btn{transition:transform .12s ease,filter .15s ease}button:activ
 body.desk .content:has([data-clf-tab]){grid-template-columns:minmax(0,1fr)!important;max-width:980px;}
 body.desk .content:has([data-clf-tab])>*{grid-column:1/-1!important;}
 body.desk .content:has([data-clf-tab]) .stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;}
+/* v9.9.76 Calling tiles: 3 column, saaf */
+body .stat-grid.clgrid,body.desk .content .stat-grid.clgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;}
+body .stat-grid.clgrid>.stat-card{padding:10px 8px!important;min-height:0!important;grid-column:auto!important;}
+body .stat-grid.clgrid .stat-num{font-size:22px!important;}
+body .stat-grid.clgrid .stat-label{font-size:11.5px!important;line-height:1.2;}
+body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!important;}
 </style>
 </head>
 <body>
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.75';
+const APP_BUILD='9.9.76';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1645,7 +1651,7 @@ function clTelHtml(){
       ${clSel('clSt','Lead status',[['all','Sab'],['baaki','Call baaki'],['called','Call hui'],['cb','⏰ CB / Follow-up (sab)'],['fu','🔴 CB aaj / late (pehle call)'],['owncb','↩️ Own CB'],['conv','Customer bana'],['calls','📞 Is samay ki calls'],['sheetc','Sheet-remark calls'],['cAmc','Bane: AMC'],['cSingle','Bane: Single'],['cRep','Bane: Repairing']],st)}${clSel('clArea','Area',[['','Sab area']].concat(areas.map(x=>[x,x])),area)}</div>
       <div class="field" style="margin:8px 0 0;"><label>Naam / Mobile / Remark dhoondhein</label><input data-clf="clQ" value="${esc(STATE.clQ||'')}" placeholder="Enter dabayein"></div></div>
     <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">${tc?esc((tcs.find(x=>x.id===tc)||{}).name||''):'Sab telecaller'} — ${perLbl}</div>
-      <div class="stat-grid">${tile(calls,'📞 Calls '+perLbl,'var(--teal)','calls')}${tile(mine.length,'Kul leads','','all')}${tile(mine.filter(open).length,'Call baaki','#b45309','baaki')}${tile(mine.filter(l=>open(l)&&leadCbDue(l)).length,'⏰ CB aaj / late','#c0392b','fu')}${tile(mine.filter(l=>open(l)&&leadCb(l)==='owncb').length,'↩️ Own CB','#0e7490','owncb')}${tile(sheetN,'Sheet-remark calls','','sheetc')}${tile(MD.total,'Customer bane','var(--green)','conv')}${tile(MD.amc,'AMC','','cAmc')}${tile(MD.single,'Single','','cSingle')}${tile(MD.rep,'Repairing (alag)','#c0392b','cRep')}</div>
+      <div class="stat-grid clgrid">${tile(calls,'📞 Calls','var(--teal)','calls')}${tile(mine.length,'Kul leads','','all')}${tile(mine.filter(open).length,'Call baaki','#b45309','baaki')}${tile(mine.filter(l=>open(l)&&leadCbDue(l)).length,'⏰ CB aaj / late','#c0392b','fu')}${tile(mine.filter(l=>open(l)&&leadCb(l)==='owncb').length,'↩️ Own CB','#0e7490','owncb')}${tile(sheetN,'Sheet calls','','sheetc')}${tile(MD.total,'Customer bane','var(--green)','conv')}${tile(MD.amc,'AMC','','cAmc')}${tile(MD.single,'Single','','cSingle')}${tile(MD.rep,'Repairing','#c0392b','cRep')}</div>
       <div class="row-between" style="margin-top:8px;"><div class="item-sub" style="margin:0;">Aakhri sheet sync: ${last}</div><button class="mini-btn" data-act="crsync" style="flex:none;">🔄 Sheets abhi sync</button></div></div>
     <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">Telecaller-wise (naam ya number dabao)</div><div style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;border-collapse:collapse;"><tr style="color:var(--muted);text-align:right;"><td style="text-align:left;">Naam</td><td>Leads</td><td>Baaki</td><td>Calls</td><td>Bane</td><td>F-up</td></tr>${trs.map(r=>`<tr data-clf-tc="${r.x.id}" style="border-top:1px solid var(--border);text-align:right;cursor:pointer;${tc===r.x.id?'background:var(--sky-pale);':''}"><td style="text-align:left;padding:7px 0;"><b>${esc(r.x.name)}</b></td><td data-clf-tcst="${r.x.id}|all" style="cursor:pointer;text-decoration:underline;">${r.n}</td><td data-clf-tcst="${r.x.id}|baaki" style="cursor:pointer;text-decoration:underline;">${r.baaki}</td><td data-clf-tcst="${r.x.id}|calls" style="cursor:pointer;text-decoration:underline;"><b>${r.calls}</b></td><td data-clf-tcst="${r.x.id}|conv" style="cursor:pointer;text-decoration:underline;">${r.bane}</td><td data-clf-tcst="${r.x.id}|fu" style="cursor:pointer;text-decoration:underline;color:${r.fu?'#c0392b':'inherit'}">${r.fu}</td></tr>`).join('')||'<tr><td>Koi telecaller nahi</td></tr>'}</table></div></div>
     <div class="section-title" style="margin-top:14px;">Leads (${list.length})</div>${list.slice(0,shown).map(adminLeadCard).join('')||'<div class="card"><div class="item-sub">Is filter me koi lead nahi</div></div>'}${list.length>shown?`<button class="ghost-btn" data-act="clmore">+${list.length-shown} aur dikhao</button>`:''}
@@ -4757,23 +4763,32 @@ function remAreaHtml(){
 }
 function remProHtml(){
   const w=getAllDueCustomers(true), br=[...new Set(w.map(c=>String(c.brand||'').trim()).filter(Boolean))].sort(), tc=[...new Set(w.map(c=>String(c.leadTelecaller||'').trim()).filter(Boolean))].sort(), sel=(k,lab,opts,cur)=>`<div class="field" style="margin:0;"><label>${lab}</label><select data-clf="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
-  const on=(STATE.remType||STATE.remBrand||STATE.remTc||STATE.remQ||remAreaSel().length)?true:false, per=STATE.remPer||'';
-  return `<div class="card" style="padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔎 Filter</div>${on?'<button class="mini-btn" data-act="remproclear" style="flex:none;">✖ Saaf karein</button>':''}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><div class="field" style="margin:0;grid-column:1/-1;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>
-    ${remAreaHtml()}${sel('remType','Customer type',[['','Sab'],['amc','AMC'],['onetime','One-time / Single']],STATE.remType||'')}${sel('remBrand','AC Brand',[['','Sab brand']].concat(br.map(x=>[x,x])),STATE.remBrand||'')}${sel('remTc','Telecaller',[['','Sab'],['__none__','Koi nahi']].concat(tc.map(x=>[x,x])),STATE.remTc||'')}
-    <div class="field" style="margin:0;"><label>Naam / Phone / Area dhoondhein</label><input data-clf="remQ" value="${esc(STATE.remQ||'')}" placeholder="Enter dabayein"></div></div></div>`; }
+  const pool=remPool(), o=areaOpts(pool), as=remAreaSel(), q=String(STATE.remQ||'').trim().toLowerCase(), per=STATE.remPer||'';
+  const nm=k=>k==='__none'?'Area nahi likha':((o.find(x=>areaKey(x.n)===k)||{}).n||String(k).replace(/^~/,''));
+  const on=(STATE.remType||STATE.remBrand||STATE.remTc||STATE.remQ||as.length)?true:false;
+  const sug=q?o.filter(x=>x.n.toLowerCase().indexOf(q)>-1&&as.indexOf(areaKey(x.n))<0).slice(0,8):[];
+  const pill=(k,l,on2)=>`<span data-remarea="${esc(k)}" style="cursor:pointer;display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border-radius:14px;font-size:12.5px;border:1.5px solid var(--teal);background:${on2?'var(--teal)':'var(--surface)'};color:${on2?'#fff':'var(--teal)'};font-weight:700;">${on2?'✓ '+esc(l)+' ✕':'📍 '+esc(l)}</span>`;
+  const more=STATE.remMoreOpen;
+  return `<div class="card" style="padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔍 Dhoondhein</div>${on?'<button class="mini-btn" data-act="remproclear" style="flex:none;">✖ Saaf karein</button>':''}</div>
+    <input data-remq="1" value="${esc(STATE.remQ||'')}" placeholder="Naam / Phone / Area likho — neeche list dikhegi" style="margin-top:8px;">
+    ${(as.length||sug.length)?`<div style="margin-top:8px;">${as.map(k=>pill(k,nm(k),true)).join('')}${sug.map(x=>pill(areaKey(x.n),x.n+' ('+x.c+')',false)).join('')}</div>`:''}
+    <button class="ghost-btn" data-remmore="1" style="margin:4px 0 0;padding:8px 12px;text-align:left;display:flex;justify-content:space-between;">⚙️ Aur filter (type, brand, telecaller, area list)<span>${more?'▴':'▾'}</span></button>
+    ${more?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><div class="field" style="margin:0;grid-column:1/-1;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      ${remAreaHtml()}${sel('remType','Customer type',[['','Sab'],['amc','AMC'],['onetime','One-time / Single']],STATE.remType||'')}${sel('remBrand','AC Brand',[['','Sab brand']].concat(br.map(x=>[x,x])),STATE.remBrand||'')}${sel('remTc','Telecaller',[['','Sab'],['__none__','Koi nahi']].concat(tc.map(x=>[x,x])),STATE.remTc||'')}</div>`:''}</div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-remmore]'); if(t){ STATE.remMoreOpen=!STATE.remMoreOpen; render(); } });
+document.addEventListener('input',e=>{ const t=e.target; if(!t||!t.dataset||!t.dataset.remq) return; clearTimeout(window.__rq); window.__rq=setTimeout(()=>{ STATE.remQ=t.value; STATE.remShown=50; STATE.clShown=40; render(); const n=document.querySelector('[data-remq]'); if(n){ n.focus(); try{ n.setSelectionRange(n.value.length,n.value.length); }catch(_){} } },350); });
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-remarea],[data-remareatoggle],[data-remareaclear]'); if(!t) return;
   if(t.dataset.remareatoggle){ STATE.remAreaOpen=!STATE.remAreaOpen; }
   else if(t.dataset.remareaclear){ STATE.remArea=[]; }
-  else { const k=t.dataset.remarea, a=remAreaSel().slice(), i=a.indexOf(k); if(i>-1) a.splice(i,1); else { if(a.length>=15){ showToast('Ek baar me 15 area tak'); return; } a.push(k); } STATE.remArea=a; }
+  else { const k=t.dataset.remarea, a=remAreaSel().slice(), i=a.indexOf(k); if(i>-1) a.splice(i,1); else { if(a.length>=15){ showToast('Ek baar me 15 area tak'); return; } a.push(k); } STATE.remArea=a; if(i<0&&STATE.remQ) STATE.remQ=''; }
   STATE.remShown=50; STATE.clShown=40; render(); });
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.clf){ STATE[t.dataset.clf]=t.value; STATE.remShown=50; STATE.clShown=40; render(); } });
 function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)).filter(remExtraPass), per=STATE.remPer||'';
-  const chip=(k,l,col,sp)=>{ const n=w.filter(c=>remPerPass(c,k)).length; return `<div data-remper="${k}" style="cursor:pointer;grid-column:span ${sp||2};min-width:0;background:var(--surface);border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:7px 8px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.1;">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`; };
+  const chip=(k,l,col,sp)=>{ const n=w.filter(c=>remPerPass(c,k)).length; return `<div data-remper="${k}" style="cursor:pointer;min-width:0;background:var(--surface);border:1px solid var(--border);border-left:4px solid ${col};border-radius:9px;padding:5px 6px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:17px;font-weight:800;color:${col};line-height:1.1;">${n}</div><div style="font-size:9.5px;color:var(--muted);line-height:1.15;">${l}</div></div>`; };
   return `<div class="card" style="padding:10px;"><div class="item-name" style="font-size:14px;margin-bottom:6px;">📊 Service Due Dashboard</div>
-    <div class="item-sub" style="margin:0 0 4px;font-weight:700;">Late</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">${chip('late90p','3 mahine+ late','#7b1f1f',2)}${chip('late90','1–3 mahine late','#c0392b',2)}${chip('late30','8–30 din late','#d9480f',2)}${chip('late7','1–7 din late','#e8820c',2)}</div>
-    <div class="item-sub" style="margin:8px 0 4px;font-weight:700;">Aane wale</div><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${chip('today','Aaj due','#7c3aed',2)}${chip('week','Agle 7 din','#d4a017',2)}${chip('month','Is mahine','#2e9e6b',2)}${chip('year','Is saal','#5b8fa3',3)}${chip('all','Sab saal','#4a5568',3)}</div>
-    <div class="item-sub" style="margin:8px 0 4px;">Rang dabao — wahi list khulegi:</div><div style="display:flex;flex-wrap:wrap;gap:6px;"><span data-remper="late90p" style="cursor:pointer;border:1.5px solid #7b1f1f;color:#7b1f1f;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">⛔ 3 mahine+ late</span><span data-remper="late90" style="cursor:pointer;border:1.5px solid #c0392b;color:#c0392b;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">🔴 1–3 mahine</span><span data-remper="late30" style="cursor:pointer;border:1.5px solid #d9480f;color:#d9480f;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">🔴 8–30 din</span><span data-remper="late7" style="cursor:pointer;border:1.5px solid #e8820c;color:#e8820c;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">🟠 1–7 din</span><span data-remper="today" style="cursor:pointer;border:1.5px solid #7c3aed;color:#7c3aed;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">🟣 Aaj</span><span data-remper="week" style="cursor:pointer;border:1.5px solid #d4a017;color:#d4a017;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">🟡 7 din me</span><span data-remper="month" style="cursor:pointer;border:1.5px solid #2e9e6b;color:#2e9e6b;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">🟢 Is mahine</span><span data-remper="all" style="cursor:pointer;border:1.5px solid #5b8fa3;color:#5b8fa3;border-radius:14px;padding:3px 10px;font-size:11.5px;font-weight:700;background:var(--surface);">🔵 Sab saal</span></div></div>`; }
+    <div class="item-sub" style="margin:0 0 4px;font-weight:700;">Late</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">${chip('late90p','3 mahine+','#7b1f1f')}${chip('late90','1–3 mahine','#c0392b')}${chip('late30','8–30 din','#d9480f')}${chip('late7','1–7 din','#e8820c')}</div>
+    <div class="item-sub" style="margin:8px 0 4px;font-weight:700;">Aane wale</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">${chip('today','Aaj','#7c3aed')}${chip('week','7 din','#d4a017')}${chip('month','Is mahine','#2e9e6b')}${chip('year','Is saal','#5b8fa3')}${chip('all','Sab','#4a5568')}</div>
+    <div class="item-sub" style="margin:6px 0 0;font-size:11px;">Rang wale box dabao — wahi list khulegi</div></div>`; }
 function remPerSelectHtml(){ const per=STATE.remPer||''; return `<div class="field" style="margin:0 0 10px;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>`; }
 /* v9.9.28: Mere data se bane customer — AMC / Single (One-time) / Repairing */
 function myDataStats(staffId){
