@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.76">
+<meta name="st-build" content="9.9.77">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.76';
+const APP_BUILD='9.9.77';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -4752,6 +4752,7 @@ function remExtraPass(c){ const t=STATE.remType||'', b=STATE.remBrand||'', tc=ST
   if(tc){ const v=String(c.leadTelecaller||''); if(tc==='__none__'?v!=='':v!==tc) return false; }
   if(q&&(String(c.name||'')+' '+(c.phone||'')+' '+(c.phone2||'')+' '+(c.area||'')+' '+(c.address||'')).toLowerCase().indexOf(q)<0) return false; return true; }
 function remPool(){ const per=STATE.remPer||''; return getAllDueCustomers(!!per).filter(c=>remPerPass(c,per)).filter(remExtraPass); }
+function areaMatchText(q){ q=String(q||'').toLowerCase(); try{ return areaOpts(remPool()).some(x=>x.n.toLowerCase().indexOf(q)>-1); }catch(e){ return false; } }
 function remAreaSel(){ const a=STATE.remArea; return Array.isArray(a)?a:(a?[a]:[]); }
 function remAreaHtml(){
   const pool=remPool(), o=areaOpts(pool), none=pool.filter(c=>!custAreaOf(c)).length, sel=remAreaSel(), q=String(STATE.remAreaQ||'').toLowerCase(), MAX=15;
@@ -4764,14 +4765,14 @@ function remAreaHtml(){
 function remProHtml(){
   const w=getAllDueCustomers(true), br=[...new Set(w.map(c=>String(c.brand||'').trim()).filter(Boolean))].sort(), tc=[...new Set(w.map(c=>String(c.leadTelecaller||'').trim()).filter(Boolean))].sort(), sel=(k,lab,opts,cur)=>`<div class="field" style="margin:0;"><label>${lab}</label><select data-clf="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
   const pool=remPool(), o=areaOpts(pool), as=remAreaSel(), q=String(STATE.remQ||'').trim().toLowerCase(), per=STATE.remPer||'';
-  const nm=k=>k==='__none'?'Area nahi likha':((o.find(x=>areaKey(x.n)===k)||{}).n||String(k).replace(/^~/,''));
+  const nm=k=>k==='__none'?'Area nahi likha':((o.find(x=>areaKey(x.n)===k)||{}).n||(typeof areaTitle==='function'?areaTitle(String(k).replace(/^~/,'')):String(k).replace(/^~/,'')));
   const on=(STATE.remType||STATE.remBrand||STATE.remTc||STATE.remQ||as.length)?true:false;
-  const sug=q?o.filter(x=>x.n.toLowerCase().indexOf(q)>-1&&as.indexOf(areaKey(x.n))<0).slice(0,8):[];
+  const hit=q?o.filter(x=>x.n.toLowerCase().indexOf(q)>-1):o, none=pool.filter(c=>!custAreaOf(c)).length, rest=hit.filter(x=>as.indexOf(areaKey(x.n))<0);
   const pill=(k,l,on2)=>`<span data-remarea="${esc(k)}" style="cursor:pointer;display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border-radius:14px;font-size:12.5px;border:1.5px solid var(--teal);background:${on2?'var(--teal)':'var(--surface)'};color:${on2?'#fff':'var(--teal)'};font-weight:700;">${on2?'✓ '+esc(l)+' ✕':'📍 '+esc(l)}</span>`;
   const more=STATE.remMoreOpen;
   return `<div class="card" style="padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔍 Dhoondhein</div>${on?'<button class="mini-btn" data-act="remproclear" style="flex:none;">✖ Saaf karein</button>':''}</div>
     <input data-remq="1" value="${esc(STATE.remQ||'')}" placeholder="Naam / Phone / Area likho — neeche list dikhegi" style="margin-top:8px;">
-    ${(as.length||sug.length)?`<div style="margin-top:8px;">${as.map(k=>pill(k,nm(k),true)).join('')}${sug.map(x=>pill(areaKey(x.n),x.n+' ('+x.c+')',false)).join('')}</div>`:''}
+    ${(o.length||none)?`<div class="item-sub" style="margin:8px 0 4px;">📍 Area chuno (ek saath ${as.length}/15)${q&&!hit.length?' — is naam ka area nahi mila':''}</div><div style="max-height:132px;overflow-y:auto;">${as.map(k=>pill(k,nm(k),true)).join('')}${rest.map(x=>pill(areaKey(x.n),x.n+' ('+x.c+')',false)).join('')}${(!q&&none&&as.indexOf('__none')<0)?pill('__none','Area nahi likha ('+none+')',false):''}</div>`:''}
     <button class="ghost-btn" data-remmore="1" style="margin:4px 0 0;padding:8px 12px;text-align:left;display:flex;justify-content:space-between;">⚙️ Aur filter (type, brand, telecaller, area list)<span>${more?'▴':'▾'}</span></button>
     ${more?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><div class="field" style="margin:0;grid-column:1/-1;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>
       ${remAreaHtml()}${sel('remType','Customer type',[['','Sab'],['amc','AMC'],['onetime','One-time / Single']],STATE.remType||'')}${sel('remBrand','AC Brand',[['','Sab brand']].concat(br.map(x=>[x,x])),STATE.remBrand||'')}${sel('remTc','Telecaller',[['','Sab'],['__none__','Koi nahi']].concat(tc.map(x=>[x,x])),STATE.remTc||'')}</div>`:''}</div>`; }
@@ -4780,7 +4781,7 @@ document.addEventListener('input',e=>{ const t=e.target; if(!t||!t.dataset||!t.d
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-remarea],[data-remareatoggle],[data-remareaclear]'); if(!t) return;
   if(t.dataset.remareatoggle){ STATE.remAreaOpen=!STATE.remAreaOpen; }
   else if(t.dataset.remareaclear){ STATE.remArea=[]; }
-  else { const k=t.dataset.remarea, a=remAreaSel().slice(), i=a.indexOf(k); if(i>-1) a.splice(i,1); else { if(a.length>=15){ showToast('Ek baar me 15 area tak'); return; } a.push(k); } STATE.remArea=a; if(i<0&&STATE.remQ) STATE.remQ=''; }
+  else { const k=t.dataset.remarea, a=remAreaSel().slice(), i=a.indexOf(k); if(i>-1) a.splice(i,1); else { if(a.length>=15){ showToast('Ek baar me 15 area tak'); return; } a.push(k); } STATE.remArea=a; if(i<0&&STATE.remQ&&areaMatchText(STATE.remQ)) STATE.remQ=''; }
   STATE.remShown=50; STATE.clShown=40; render(); });
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.clf){ STATE[t.dataset.clf]=t.value; STATE.remShown=50; STATE.clShown=40; render(); } });
 function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)).filter(remExtraPass), per=STATE.remPer||'';
