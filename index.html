@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.74">
+<meta name="st-build" content="9.9.75">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -398,7 +398,7 @@ body.desk .content:has([data-clf-tab]) .stat-grid{grid-template-columns:repeat(4
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.74';
+const APP_BUILD='9.9.75';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1654,7 +1654,7 @@ function clDueHtml(){
   const per=STATE.remPer||'', f=STATE.remFilter||'all', all=remPool().filter(c=>areaMatch(c,STATE.remArea)), list=remVisible(), shown=STATE.clShown||40;
   const nf={all:all.length,today:all.filter(remToday).length,followup:all.filter(c=>{ const s=remState(c); return (s==='later'||s==='noans')&&!remOwnCb(c); }).length,owncb:all.filter(remOwnCb).length,new:all.filter(c=>remState(c)==='new').length};
   const tabs=[['all','Sab'],['today','🔴 Aaj call (pehle)'],['followup','⏰ CB / Follow-up'],['owncb','↩️ Own CB'],['new','Naye']];
-  return `${remPerCountsHtml()}${remPerSelectHtml()}${areaSelectHtml('remAreaSel',STATE.remArea||'',remPool())}${remProHtml()}
+  return `${remPerCountsHtml()}${remProHtml()}
     <div style="display:flex;gap:6px;overflow-x:auto;margin:8px 0;">${tabs.map(([k,l])=>`<button class="mini-btn ${f===k?'primary':''}" data-remf="${k}" style="flex:none;white-space:nowrap;">${l} (${nf[k]})</button>`).join('')}</div>
     <div class="row-between" style="margin:10px 0 6px;"><div class="section-title" style="margin:0;">Due list (${list.length})</div><button class="mini-btn primary" data-navto="reminders" style="flex:none;">Poori screen / calls ›</button></div>
     ${list.slice(0,shown).map(c=>{ const d=daysUntil(c.dueDate), tone=remTone(d), tel=waNum(c.phone); return `<div class="card" style="border-left:5px solid ${tone[0]};padding:10px 12px;"><div class="row-between"><div data-viewcust="${c.id}" style="cursor:pointer;min-width:0;"><div class="item-name">${esc(c.name||'')}</div><div class="item-sub" style="margin:2px 0 0;"><span class="pill ${customerTypePill(c.type)}" style="padding:1px 7px;">${customerTypeLabel(c.type)}</span> ${esc(String(c.area||''))}${c.brand?' · ❄️ '+esc(c.brand):''}</div><div class="item-sub" style="margin:2px 0 0;">${esc(c.dueLabel||'')} · ${esc(fmtDate(c.dueDate))}${c.lastService?' · 🛠 '+esc(fmtDate(c.lastService)):''}</div>${(()=>{ const x=remLast(c); return x?`<div class="item-sub" style="margin:2px 0 0;">${REM_OUT[x.out][0]} ${esc(x.note||REM_OUT[x.out][1]).slice(0,60)}${x.next?' · ⏰ '+esc(fmtDate(x.next)):''}</div>`:''; })()}</div><div style="text-align:right;flex:none;"><span class="pill" style="background:${tone[0]}1f;color:${tone[0]};font-weight:700;">${tone[1]}</span>${tel?`<div style="margin-top:6px;"><a class="mini-btn primary" href="tel:+${tel}" style="text-decoration:none;">📞 Call</a></div>`:''}</div></div></div>`; }).join('')||'<div class="card"><div class="item-sub">Is filter me koi due nahi</div></div>'}
@@ -2037,7 +2037,7 @@ function multiAreaHtml(base,ft){
   return `<div style="margin:0 0 10px;"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"><button class="mini-btn ${sel.length?'primary':''}" data-ampanel="1" style="flex:none;">☑ Kai area chunein${sel.length?' ('+sel.length+' chune)':''} ${open?'▲':'▼'}</button>${sel.length?`<button class="mini-btn" data-amclear="1" style="flex:none;">Sab hatao</button>`:''}</div>
   ${open?`<div class="card" style="margin-top:8px;"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;"><input id="amFilter" placeholder="Area dhundein (jaise bor)…" value="${esc(STATE.amQ||'')}" autocomplete="off" style="flex:1;min-width:180px;"><button class="mini-btn primary" data-amall="1" style="flex:none;">☑ Dikhe hue sab select</button></div><div id="amList" style="max-height:300px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 14px;">${amRowsHtml()}</div></div>`:''}${sum}</div>`;
 }
-const areaMatch=(c,cur)=>!cur||(cur==='__none'?!custAreaOf(c):cur.charAt(0)==='~'?(areaKey(custAreaOf(c))||areaCanon(c.address)).includes(cur.slice(1)):areaKey(custAreaOf(c))===cur);
+const areaMatch=(c,cur)=>Array.isArray(cur)?(!cur.length||cur.some(k=>areaMatch(c,k))):!cur||(cur==='__none'?!custAreaOf(c):cur.charAt(0)==='~'?(areaKey(custAreaOf(c))||areaCanon(c.address)).includes(cur.slice(1)):areaKey(custAreaOf(c))===cur);
 function amcNameIdx(){ if(STATE._nmIdx) return STATE._nmIdx; const m=new Map(); STATE._nmIdx=m; m.ph=new Map(); (STATE.customers||[]).forEach(o=>{ if(o.deleted||(o.type||'amc')!=='amc') return; [ph10(o.phone),ph10(o.phone2)].forEach(p=>{ if(p.length===10){ if(!m.ph.has(p)) m.ph.set(p,[]); m.ph.get(p).push(o); } }); const k=nameKey(o.name); if(k.length<3) return; if(!m.has(k)) m.set(k,[]); m.get(k).push(o); }); return m; }
 function twinInfo(c,idx){
   /* Pehle number, phir naam+area/address, tab sirf naam — tier 1/2/3 */
@@ -4746,12 +4746,27 @@ function remExtraPass(c){ const t=STATE.remType||'', b=STATE.remBrand||'', tc=ST
   if(tc){ const v=String(c.leadTelecaller||''); if(tc==='__none__'?v!=='':v!==tc) return false; }
   if(q&&(String(c.name||'')+' '+(c.phone||'')+' '+(c.phone2||'')+' '+(c.area||'')+' '+(c.address||'')).toLowerCase().indexOf(q)<0) return false; return true; }
 function remPool(){ const per=STATE.remPer||''; return getAllDueCustomers(!!per).filter(c=>remPerPass(c,per)).filter(remExtraPass); }
+function remAreaSel(){ const a=STATE.remArea; return Array.isArray(a)?a:(a?[a]:[]); }
+function remAreaHtml(){
+  const pool=remPool(), o=areaOpts(pool), none=pool.filter(c=>!custAreaOf(c)).length, sel=remAreaSel(), q=String(STATE.remAreaQ||'').toLowerCase(), MAX=15;
+  const nm=k=>k==='__none'?'Area nahi likha':((o.find(x=>areaKey(x.n)===k)||{}).n||String(k).replace(/^~/,''));
+  const chip=(k,l,cnt)=>{ const on=sel.indexOf(k)>-1; return `<span data-remarea="${esc(k)}" style="cursor:pointer;display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border-radius:14px;font-size:12.5px;border:1.5px solid ${on?'var(--teal)':'var(--border)'};background:${on?'var(--teal)':'var(--surface)'};color:${on?'#fff':'inherit'};font-weight:${on?700:500};">${on?'✓ ':''}${esc(l)} <span style="opacity:.7;">${cnt}</span></span>`; };
+  const list=o.filter(x=>!q||x.n.toLowerCase().indexOf(q)>-1);
+  return `<div style="grid-column:1/-1;"><button class="ghost-btn" data-remareatoggle="1" style="margin:0;text-align:left;display:flex;justify-content:space-between;align-items:center;"><span>📍 Area: <b>${sel.length?esc(sel.slice(0,3).map(nm).join(', '))+(sel.length>3?' +'+(sel.length-3):''):'Sab'}</b></span><span>${STATE.remAreaOpen?'▴':'▾'}</span></button>
+    ${STATE.remAreaOpen?`<div style="margin-top8px;padding:10px;border:1px solid var(--border);border-radius:12px;"><div class="row-between" style="margin-bottom:6px;"><div class="item-sub" style="margin:0;">${sel.length}/${MAX} area chune (${MAX} tak)</div>${sel.length?'<button class="mini-btn" data-remareaclear="1" style="flex:none;">✖ Saaf</button>':''}</div><input data-clf="remAreaQ" value="${esc(STATE.remAreaQ||'')}" placeholder="Area dhoondhein" style="margin-bottom:8px;"><div style="max-height:230px;overflow-y:auto;">${list.map(x=>chip(areaKey(x.n),x.n,x.c)).join('')}${none&&!q?chip('__none','Area nahi likha',none):''}${list.length?'':'<div class="item-sub">Koi area nahi mila.</div>'}</div></div>`:''}</div>`.replace('margin-top8px','margin-top:8px');
+}
 function remProHtml(){
   const w=getAllDueCustomers(true), br=[...new Set(w.map(c=>String(c.brand||'').trim()).filter(Boolean))].sort(), tc=[...new Set(w.map(c=>String(c.leadTelecaller||'').trim()).filter(Boolean))].sort(), sel=(k,lab,opts,cur)=>`<div class="field" style="margin:0;"><label>${lab}</label><select data-clf="${k}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
-  const on=(STATE.remType||STATE.remBrand||STATE.remTc||STATE.remQ)?true:false;
+  const on=(STATE.remType||STATE.remBrand||STATE.remTc||STATE.remQ||remAreaSel().length)?true:false, per=STATE.remPer||'';
   return `<div class="card" style="padding:10px;"><div class="row-between"><div class="item-name" style="font-size:14px;">🔎 Filter</div>${on?'<button class="mini-btn" data-act="remproclear" style="flex:none;">✖ Saaf karein</button>':''}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">${sel('remType','Customer type',[['','Sab'],['amc','AMC'],['onetime','One-time / Single']],STATE.remType||'')}${sel('remBrand','AC Brand',[['','Sab brand']].concat(br.map(x=>[x,x])),STATE.remBrand||'')}${sel('remTc','Telecaller',[['','Sab'],['__none__','Koi nahi']].concat(tc.map(x=>[x,x])),STATE.remTc||'')}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><div class="field" style="margin:0;grid-column:1/-1;"><label>📅 Service kab due hai</label><select id="remPerSel">${REM_PER.map(([k,l])=>`<option value="${k}" ${per===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    ${remAreaHtml()}${sel('remType','Customer type',[['','Sab'],['amc','AMC'],['onetime','One-time / Single']],STATE.remType||'')}${sel('remBrand','AC Brand',[['','Sab brand']].concat(br.map(x=>[x,x])),STATE.remBrand||'')}${sel('remTc','Telecaller',[['','Sab'],['__none__','Koi nahi']].concat(tc.map(x=>[x,x])),STATE.remTc||'')}
     <div class="field" style="margin:0;"><label>Naam / Phone / Area dhoondhein</label><input data-clf="remQ" value="${esc(STATE.remQ||'')}" placeholder="Enter dabayein"></div></div></div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-remarea],[data-remareatoggle],[data-remareaclear]'); if(!t) return;
+  if(t.dataset.remareatoggle){ STATE.remAreaOpen=!STATE.remAreaOpen; }
+  else if(t.dataset.remareaclear){ STATE.remArea=[]; }
+  else { const k=t.dataset.remarea, a=remAreaSel().slice(), i=a.indexOf(k); if(i>-1) a.splice(i,1); else { if(a.length>=15){ showToast('Ek baar me 15 area tak'); return; } a.push(k); } STATE.remArea=a; }
+  STATE.remShown=50; STATE.clShown=40; render(); });
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.clf){ STATE[t.dataset.clf]=t.value; STATE.remShown=50; STATE.clShown=40; render(); } });
 function remPerCountsHtml(){ const w=getAllDueCustomers(true).filter(c=>areaMatch(c,STATE.remArea)).filter(remExtraPass), per=STATE.remPer||'';
   const chip=(k,l,col,sp)=>{ const n=w.filter(c=>remPerPass(c,k)).length; return `<div data-remper="${k}" style="cursor:pointer;grid-column:span ${sp||2};min-width:0;background:var(--surface);border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:7px 8px;${per===k?'outline:2px solid '+col+';':''}"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.1;">${n}</div><div style="font-size:10.5px;color:var(--muted);">${l}</div></div>`; };
@@ -4827,9 +4842,8 @@ function renderReminders(){
     <div class="row-between sticky-back"><button class="ghost-btn" style="width:auto;padding:8px 14px;margin-top:0;" data-navto="dashboard">‹ Wapas</button></div>
     <div class="section-title">Due Service — Customer Calls</div>
     ${focusBannerHtml('late','soon')}
-    ${remPerCountsHtml()}${remPerSelectHtml()}${remProHtml()}
+    ${remPerCountsHtml()}${remProHtml()}
     <div style="display:flex;gap:6px;margin-bottom:10px;">${tile(n.all,'Kul due','all','var(--teal)')}${tile(n.today,'Aaj call','today','#c0392b')}${tile(n.new,'Call baaki','new','#a8741a')}${tile(n.booked,'Booked','booked','#2e9e6b')}</div>
-    ${areaSelectHtml('remAreaSel',STATE.remArea||'',remPool())}
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;">${tabs.map(([k,l])=>`<button class="mini-btn ${f===k?'primary':''}" data-remf="${k}" style="flex:none;white-space:nowrap;">${l} (${n[k]})</button>`).join('')}</div>
     ${remAutoCardHtml()}
     <div class="card"><div class="row-between"><div class="item-name">📣 Bulk Message (Email / WhatsApp)</div><button class="mini-btn" data-act="rembulk" style="flex:none;">${STATE.remBulkOpen?'Band karein':'Kholein'}</button></div>
@@ -6847,7 +6861,7 @@ function bindShellEvents(){
     else if(act==='nlog'){ if(STATE.session.role!=='admin') return; activeModal={type:'loginLog',data:{}}; loadLoginLog(); render(); }
     else if(act==='remnote'){ if(isMoneyRole()){ activeModal={type:'remNote',data:{id}}; render(); } }
     else if(act==='rembulk'){ STATE.remBulkOpen=!STATE.remBulkOpen; render(); }
-    else if(act==='remproclear'){ STATE.remType='';STATE.remBrand='';STATE.remTc='';STATE.remQ=''; STATE.remShown=50; render(); }
+    else if(act==='remproclear'){ STATE.remType='';STATE.remBrand='';STATE.remTc='';STATE.remQ='';STATE.remArea=[]; STATE.remShown=50; render(); }
     else if(act==='clclear'){ STATE.clTc='';STATE.clSt='all';STATE.clArea='';STATE.clQ=''; STATE.clShown=40; render(); }
     else if(act==='clmore'){ STATE.clShown=(STATE.clShown||40)+40; render(); }
     else if(act==='remautoopen'){ STATE.remAutoOpen=!STATE.remAutoOpen; render(); }
