@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.71">
+<meta name="st-build" content="9.9.72">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -398,7 +398,7 @@ body.desk .content:has([data-clf-tab]) .stat-grid{grid-template-columns:repeat(4
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.71';
+const APP_BUILD='9.9.72';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -574,11 +574,12 @@ function crDetail(x){ const l=(STATE.leads||[]).find(z=>z.id===x.lid); if(!l) re
   return `<div style="margin:1px 0 6px 10px;padding:4px 8px;border-left:3px solid var(--border);">${bits.length?`<div class="item-sub" style="margin:0;">${bits.join(' · ')}${src?' · 🗂 '+esc(src):''}</div>`:''}${addr?`<div class="item-sub" style="margin:0;">🏠 ${esc(addr)}</div>`:''}${rm.length?rm.map(t=>`<div class="item-sub" style="margin:0;">💬 ${esc(t)}</div>`).join(''):'<div class="item-sub" style="margin:0;opacity:.7;">💬 Remark nahi likha</div>'}</div>`; }
 function crDayLine(list){ const m={}; (list||[]).forEach(x=>{ if(x.out==='later') return; const d=new Date(x.t), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); m[k]=(m[k]||0)+1; });
   const ks=Object.keys(m).sort().reverse(); if(ks.length<2) return ''; return '<div class="item-sub" style="margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--border);line-height:1.7;"><b>Roz ki calls:</b> '+ks.map(k=>esc(fmtDate(k))+' <b>'+m[k]+'</b>').join(' · ')+'</div>'; }
-function callReportHtml(){
-  const R=STATE.crPer||'today', [s,e,l]=periodRange(R,STATE.crFrom,STATE.crTo), st=callStats(s,e), open=STATE.crOpen||'';
+function callReportHtml(linked){
+  let R,s,e,l; if(linked){ R=STATE.clPer||'today'; [s,e]=clPerRange(R); l={today:'Aaj',yest:'Kal',week:'Pichhle 7 din',month:'Is mahine',all:'Sab'}[R]||'Aaj'; } else { R=STATE.crPer||'today'; [s,e,l]=periodRange(R,STATE.crFrom,STATE.crTo); }
+  const st=callStats(s,e), open=STATE.crOpen||'';
   const opt=(k,t)=>`<option value="${k}" ${R===k?'selected':''}>${t}</option>`;
-  return `<div class="card"><div class="row-between" style="align-items:center;gap:8px;"><div class="item-name">📞 Telecaller Call Report</div><select id="crPer" style="width:auto;padding:5px 8px;font-size:12px;">${opt('today','Aaj')}${opt('yesterday','Kal')}${opt('week','Pichhle 7 din')}${opt('month','Is mahine')}${opt('custom','Date se Date')}</select></div>
-    ${R==='custom'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;"><input type="date" id="crFrom" value="${STATE.crFrom||''}"><input type="date" id="crTo" value="${STATE.crTo||''}"></div>`:''}
+  return `<div class="card"><div class="row-between" style="align-items:center;gap:8px;"><div class="item-name">📞 Telecaller Call Report</div>${linked?'':`<select id="crPer" style="width:auto;padding:5px 8px;font-size:12px;">${opt('today','Aaj')}${opt('yesterday','Kal')}${opt('week','Pichhle 7 din')}${opt('month','Is mahine')}${opt('custom','Date se Date')}</select>`}</div>
+    ${!linked&&R==='custom'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;"><input type="date" id="crFrom" value="${STATE.crFrom||''}"><input type="date" id="crTo" value="${STATE.crTo||''}"></div>`:''}
     <div class="item-sub" style="margin-top:6px;">${esc(l)} · Total <b>${st.calls}</b> call · <b>${st.later}</b> "baad mein" · <b>${st.amc}</b> AMC bani</div>
     ${st.rows.length?st.rows.map(r=>{ const o=open===(r.id||r.name); return `<div class="row-between" data-act="crtoggle" data-id="${esc(r.id||r.name)}" style="cursor:pointer;padding:6px 0;border-top:1px solid var(--border);"><div class="item-sub" style="margin:0;"><b>${esc(r.name)}</b> ${o?'▾':'▸'}</div><div class="item-sub" style="margin:0;"><b>${r.calls}</b> call · ${r.later} baad mein · ${r.amc} AMC</div></div>`+(o?`<div style="margin:2px 0 6px;padding:6px 10px;background:var(--bg);border-radius:10px;max-height:420px;overflow:auto;">${crDayLine(r.list)}${r.list.length?r.list.map(x=>`<div class="item-sub" style="margin:0;padding:2px 0;">${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.cust)} ${esc(x.mob)} <span class="pill ${x.out==='later'?'pill-amber':'pill-green'}" style="font-size:10px;">${x.out==='later'?'baad mein':x.out==='sheet'?'sheet remark':'call hui'}</span></div>${crDetail(x)}`).join(''):'<div class="item-sub">Is period mein call nahi.</div>'}</div>`:''); }).join(''):'<div class="item-sub" style="margin-top:8px;">Is period mein kisi telecaller ki call record nahi hui.</div>'}
     <details style="margin-top:6px;"><summary class="item-sub" style="cursor:pointer;">ℹ️ Ginti kaise hoti hai</summary><div class="item-sub" style="opacity:.7;margin-top:4px;">Ginti: app me dabaya "Call Ho Gayi" / "Baad mein call", aur telecaller ki sheet me kisi lead ka remark naya likhna ya badalna (ek lead ek baar me 1 call). Sheet wali ginti us waqt ki hoti hai jab app ne sheet padhi, call ke asli time ki nahi. Purani import hui calls ginti me nahi.</div></details>
@@ -1647,7 +1648,7 @@ function clTelHtml(){
       <div class="row-between" style="margin-top:8px;"><div class="item-sub" style="margin:0;">Aakhri sheet sync: ${last}</div><button class="mini-btn" data-act="crsync" style="flex:none;">🔄 Sheets abhi sync</button></div></div>
     <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">Telecaller-wise (dabane par filter lagega)</div><div style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;border-collapse:collapse;"><tr style="color:var(--muted);text-align:right;"><td style="text-align:left;">Naam</td><td>Leads</td><td>Baaki</td><td>Calls</td><td>Bane</td><td>F-up</td></tr>${trs.map(r=>`<tr data-clf-tc="${r.x.id}" style="border-top:1px solid var(--border);text-align:right;cursor:pointer;${tc===r.x.id?'background:var(--sky-pale);':''}"><td style="text-align:left;padding:7px 0;"><b>${esc(r.x.name)}</b></td><td>${r.n}</td><td>${r.baaki}</td><td><b>${r.calls}</b></td><td>${r.bane}</td><td style="color:${r.fu?'#c0392b':'inherit'}">${r.fu}</td></tr>`).join('')||'<tr><td>Koi telecaller nahi</td></tr>'}</table></div></div>
     <div class="section-title" style="margin-top:14px;">Leads (${list.length})</div>${list.slice(0,shown).map(adminLeadCard).join('')||'<div class="card"><div class="item-sub">Is filter me koi lead nahi</div></div>'}${list.length>shown?`<button class="ghost-btn" data-act="clmore">+${list.length-shown} aur dikhao</button>`:''}
-    <details style="margin-top:14px;"><summary class="item-name" style="cursor:pointer;">📋 Call Report (roz ki calls, poora)</summary>${callReportHtml()}</details>`; }
+    <details style="margin-top:14px;"><summary class="item-name" style="cursor:pointer;">📋 Call Report (roz ki calls, poora)</summary>${callReportHtml(true)}</details>`; }
 function clDueHtml(){
   const per=STATE.remPer||'', f=STATE.remFilter||'all', all=remPool().filter(c=>areaMatch(c,STATE.remArea)), list=remVisible(), shown=STATE.clShown||40;
   const nf={all:all.length,today:all.filter(remToday).length,followup:all.filter(c=>{ const s=remState(c); return (s==='later'||s==='noans')&&!remOwnCb(c); }).length,owncb:all.filter(remOwnCb).length,new:all.filter(c=>remState(c)==='new').length};
