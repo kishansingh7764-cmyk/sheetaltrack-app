@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.78">
+<meta name="st-build" content="9.9.79">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.78';
+const APP_BUILD='9.9.79';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1592,7 +1592,7 @@ function tkJobHtml(per,tc){
     return `<details class="card" style="margin-bottom:6px;"><summary style="cursor:pointer;"><span class="item-name">${esc(c.name||j.title||'Job')}</span> <span class="pill ${TK_COL[j.status]||'pill-sky'}" style="font-size:10px;">${esc(TK_ST[j.status]||j.status||'')}</span> <span class="pill pill-sky" style="font-size:10px;">${esc(st.name||'Assign nahi')}</span>
       <div class="item-sub" style="margin:2px 0 0;">${esc(j.title||'')}${c.area?' · 📍 '+esc(c.area):''}${c.phone?' · 📞 '+esc(c.phone):''}</div>
       <div class="item-sub" style="margin:2px 0 0;">🆕 ${tkT(j.createdAt)} → ▶️ ${tkT(s)} → ✅ ${tkT(e)}</div>
-      <div class="item-sub" style="margin:2px 0 0;">⏳ Wait: <b>${s?tkDur(s-(j.createdAt||s)):'—'}</b> · 🔧 Kaam: <b>${s&&e?tkDur(e-s):'—'}</b> · Total: <b>${e?tkDur(e-(j.createdAt||e)):'—'}</b>${j.amount?' · ₹'+Number(j.amount):''}</div></summary>${hist||'<div class="item-sub">Status history nahi.</div>'}</details>`; }).join('')||'<div class="item-sub">Is period me koi job nahi.</div>')+(jobs.length>80?`<div class="item-sub">Pehli 80 dikha rahe hain — period chhota karein.</div>`:'');
+      <div class="item-sub" style="margin:2px 0 0;">⏳ Wait: <b>${s?tkDur(s-(j.createdAt||s)):'—'}</b> · 🔧 Kaam: <b>${s&&e?tkDur(e-s):'—'}</b> · Total: <b>${e?tkDur(e-(j.createdAt||e)):'—'}</b>${j.amount?' · ₹'+Number(j.amount):''}</div></summary>${hist||'<div class="item-sub">Status history nahi.</div>'}${c&&c.id?`<button class="mini-btn" data-viewcust="${esc(c.id)}" style="margin-top:6px;">👤 Customer profile kholo</button>`:''}</details>`; }).join('')||'<div class="item-sub">Is period me koi job nahi.</div>')+(jobs.length>80?`<div class="item-sub">Pehli 80 dikha rahe hain — period chhota karein.</div>`:'');
   return h;
 }
 function tkCallHtml(){
@@ -1618,7 +1618,7 @@ function tkRemHtml(){
   return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;">${tile(grp.pre.length,'Aane wali (15 din)')}${tile(grp.due.length,'Aaj due')}${tile(grp.late.length,'Late')}</div>
   <div class="field" style="margin:0 0 8px;"><label>Dikhao</label><select data-trf="rf">${[['all','Sab'],['pre','Aane wali (1–15 din)'],['due','Aaj due'],['late','Late']].map(([v,l])=>`<option value="${v}" ${per===v?'selected':''}>${l}</option>`).join('')}</select></div>
   <div class="item-sub" style="margin:0 0 8px;">Har customer ki service pichhli asli service ke <b>90 din</b> baad due hoti hai. Due date se <b>15 din pehle</b> se list me dikhta hai. Jab tak booked / done na ho, list me rehta hai.</div>`+
-  (show.map(({c,d})=>{ const x=remLast(c), s=remState(c); return `<div class="card" style="margin-bottom:6px;"><div class="row-between"><div><div class="item-name">${esc(c.name||'')}</div><div class="item-sub" style="margin:0;">📞 ${esc(c.phone||'')}${c.area?' · 📍 '+esc(c.area):''}${c.brand?' · '+esc(c.brand):''}</div></div><span class="pill ${d<0?'pill-red':d===0?'pill-amber':'pill-sky'}">${d<0?Math.abs(d)+' din late':d===0?'Aaj':d+' din baaki'}</span></div>
+  (show.map(({c,d})=>{ const x=remLast(c), s=remState(c); return `<div class="card" data-viewcust="${esc(c.id)}" style="margin-bottom:6px;cursor:pointer;"><div class="row-between"><div><div class="item-name">${esc(c.name||'')} ›</div><div class="item-sub" style="margin:0;">📞 ${esc(c.phone||'')}${c.area?' · 📍 '+esc(c.area):''}${c.brand?' · '+esc(c.brand):''}</div></div><span class="pill ${d<0?'pill-red':d===0?'pill-amber':'pill-sky'}">${d<0?Math.abs(d)+' din late':d===0?'Aaj':d+' din baaki'}</span></div>
     <div class="item-sub" style="margin:2px 0 0;">${esc(c.dueLabel||'Service')} · Due: <b>${fmtDate(c.dueDate)}</b>${c.lastService?' · Pichhli service: '+fmtDate(c.lastService):''}</div>
     <div class="item-sub" style="margin:2px 0 0;">📋 ${esc(stL[s]||s)}${x?' · '+esc(x.by||'')+' · '+tkT(x.t)+(x.note?' · 💬 '+esc(x.note):''):''}</div></div>`; }).join('')||'<div class="item-sub">Is filter me koi customer nahi.</div>'); }
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-trtab]'); if(!t) return; STATE.trTab=t.dataset.trtab; render(); });
@@ -4156,17 +4156,19 @@ function techMyIncHtml(){
     ${L.length?`<details style="margin-top:6px;"><summary class="item-sub" style="cursor:pointer;">Details (${L.length})</summary>${L.slice(0,15).map(x=>{ const c=(STATE.customers||[]).find(y=>y.id===x.j.customerId); return `<div class="row-between" style="padding:4px 0;border-top:1px solid var(--border);"><div class="item-sub" style="margin:0;">${fmtDate(x.date)} · ${c?esc(c.name):'Customer'}<br>🔧 ${esc(x.j.extra.desc||'')} · ${rupee(x.amt)}</div><div class="item-sub" style="margin:0;text-align:right;">${rupee(x.inc)}<br>${x.paid?'✅':'⏳'}</div></div>`; }).join('')}</details>`:`<div class="item-sub" style="opacity:.8;margin-top:4px;">Abhi koi confirm extra kaam nahi. Office ki service job me repairing nikle aur Admin confirm kare to 5% yahan dikhega.</div>`}
   </div>`;
 }
+function navAttV(){ try{ const n=navItemsFor('technician').find(x=>/attend/i.test(x.v)); return n?n.v:''; }catch(e){ return ''; } }
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-mjt]'); if(el) STATE.myJobsTab=el.dataset.mjt; },true);
 function renderTechHome(){
   const me=STATE.session.staffId, t=todayStr(), mine=(STATE.jobs||[]).filter(j=>j.assignedTo===me);
   const today=mine.filter(j=>j.date===t), open=mine.filter(j=>j.status!=='done'&&j.status!=='rejected').sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   const doneToday=today.filter(j=>j.status==='done').length, present=(STATE.attendance[me]||{})[t];
   return `<div class="section-title">Namaste, ${esc(STATE.session.name||'')}</div>
-    <div class="stat-grid"><div class="stat-card"><div class="stat-num">${today.length}</div><div class="stat-label">Aaj ki jobs</div></div><div class="stat-card"><div class="stat-num" style="color:var(--amber);">${open.length}</div><div class="stat-label">Baaki jobs</div></div></div>
-    <div class="stat-grid"><div class="stat-card"><div class="stat-num" style="color:var(--green);">${doneToday}</div><div class="stat-label">Aaj complete</div></div><div class="stat-card"><div class="stat-num" style="font-size:18px;">${present?'✅ Present':'—'}</div><div class="stat-label">Aaj ki attendance</div></div></div>
+    <div class="stat-grid"><div class="stat-card" data-navto="myjobs" data-mjt="today" style="cursor:pointer;"><div class="stat-num">${today.length}</div><div class="stat-label">Aaj ki jobs ›</div></div><div class="stat-card" data-navto="myjobs" data-mjt="${open.some(j=>(j.date||'')<=t)?'today':'next'}" style="cursor:pointer;"><div class="stat-num" style="color:var(--amber);">${open.length}</div><div class="stat-label">Baaki jobs ›</div></div></div>
+    <div class="stat-grid"><div class="stat-card" data-navto="myjobs" data-mjt="done" style="cursor:pointer;"><div class="stat-num" style="color:var(--green);">${doneToday}</div><div class="stat-label">Aaj complete ›</div></div><div class="stat-card" ${navAttV()?`data-navto="${navAttV()}" style="cursor:pointer;"`:''}><div class="stat-num" style="font-size:18px;">${present?'✅ Present':'—'}</div><div class="stat-label">Aaj ki attendance${navAttV()?' ›':''}</div></div></div>
     ${(STATE.locDenied||(STATE.perm&&STATE.perm.loc==='denied'))?`<div class="card" style="border:2px solid #c0392b;"><div class="item-name" style="color:#c0392b;">📍 Location band hai</div><div class="item-sub">Phone Settings me Location allow karein, tabhi attendance aur kaam chalega.</div></div>`:''}
     ${techMyIncHtml()}
     <div class="section-title">Agli jobs</div>
-    ${open.length===0?`<div class="empty-state"><span class="ic">✅</span><p>Abhi koi job baaki nahi hai.</p></div>`:open.slice(0,5).map(j=>{ const c=STATE.customers.find(x=>x.id===j.customerId)||{}; return `<div class="card" data-navto="myjobs" style="cursor:pointer;"><div class="row-between"><div><div class="item-name">${esc(j.title||'Job')}</div><div class="item-sub">${esc(c.name||'')}${c.phone?' · '+esc(c.phone):''}</div><div class="item-sub">${esc((c.address||'').slice(0,70))}</div></div><span class="pill ${j.date===t?'pill-amber':'pill-grey'}">${j.date===t?'Aaj':fmtDate(j.date)}</span></div></div>`; }).join('')}
+    ${open.length===0?`<div class="empty-state"><span class="ic">✅</span><p>Abhi koi job baaki nahi hai.</p></div>`:open.slice(0,5).map(j=>{ const c=STATE.customers.find(x=>x.id===j.customerId)||{}; return `<div class="card" data-navto="myjobs" data-mjt="${(j.date||'')<=t?'today':'next'}" style="cursor:pointer;"><div class="row-between"><div><div class="item-name">${esc(j.title||'Job')}</div><div class="item-sub">${esc(c.name||'')}${c.phone?' · '+esc(c.phone):''}</div><div class="item-sub">${esc((c.address||'').slice(0,70))}</div></div><span class="pill ${j.date===t?'pill-amber':'pill-grey'}">${j.date===t?'Aaj':fmtDate(j.date)}</span></div></div>`; }).join('')}
     <button class="ghost-btn" data-navto="myjobs" style="margin-top:10px;">Sab jobs dekhein</button>`;
 }
 /* Auto logout: screen band/app background mein 5 min se zyada, ya chalu app par 15 min koi activity nahi */
