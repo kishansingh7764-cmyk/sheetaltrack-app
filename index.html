@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.80">
+<meta name="st-build" content="9.9.81">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.80';
+const APP_BUILD='9.9.81';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -4986,10 +4986,11 @@ function custDueCardHtml(c){
   let due='<div class="item-sub">Abhi tak koi service nahi hui, isliye due date nahi bani.</div>';
   if(d&&d.dueDate){ const n=daysUntil(d.dueDate), tone=remTone(n); due=`<div style="display:flex;align-items:center;gap:10px;"><div style="font-size:26px;font-weight:800;color:${tone[0]};line-height:1;">${n===0?'Aaj':n>0?n+' din':Math.abs(n)+' din late'}</div><div class="item-sub" style="margin:0;">${n>0?'baad':n===0?'due hai':''}<br><b>${fmtDate(d.dueDate)}</b> · ${esc(d.dueLabel||'Service Due')}</div></div>`; }
   const L=(STATE.leads||[]).filter(l=>{ try{ const x=leadCust(l); return x&&x.id===c.id; }catch(e){ return false; } });
-  const calls=[]; L.forEach(l=>(l.callLog||[]).forEach(x=>calls.push({t:x.t,by:x.by,out:x.out}))); (c.remLog||[]).forEach(x=>calls.push({t:x.t,by:x.by,out:x.out,note:x.note})); calls.sort((a,b)=>b.t-a.t);
+  const calls=[]; L.forEach(l=>(l.callLog||[]).forEach(x=>calls.push({t:x.t,by:x.by,out:x.out}))); (c.remLog||[]).forEach(x=>calls.push({t:x.t,by:x.by,out:x.out,note:x.note,why:x.why,next:x.next})); (c.notes||[]).forEach(x=>calls.push({t:x.t,by:x.by,out:x.out,note:x.text,why:x.why,next:x.next,own:1})); calls.sort((a,b)=>b.t-a.t);
   const rm=[]; L.forEach(l=>(l.remarks||[]).slice(-3).forEach(t=>rm.push(t)));
-  const cl=calls.slice(0,6).map(x=>`<div class="item-sub" style="margin:0;padding:2px 0;">📞 ${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.by||'')} · ${x.out==='later'?'baad mein':x.out==='sheet'?'sheet remark':'call hui'}${x.note?' · '+esc(x.note):''}</div>`).join('');
-  return `<div class="card" style="border-left:5px solid var(--teal);"><div class="item-name" style="font-size:14px;margin-bottom:6px;">⏰ Agli service kab due hai</div>${due}${last?`<div class="item-sub" style="margin-top:6px;">🕘 Pichli service: <b>${fmtDate(last)}</b></div>`:''}${(cl||rm.length)?`<div class="item-sub" style="margin-top:8px;font-weight:700;">📞 Calling / Remarks</div>${cl}${rm.map(t=>`<div class="item-sub" style="margin:0;">💬 ${esc(t)}</div>`).join('')}`:''}</div>`;
+  const lab=x=>x.out==='later'?'baad mein call':x.out==='sheet'?'sheet remark':x.out==='noans'?'phone nahi utha':x.out==='booked'?'service book':x.out==='notint'?'service nahi chahiye':x.out==='done'?'service ho chuki':x.out==='wrong'?'number galat':x.out==='note'?'remark':'call hui';
+  const cl=calls.slice(0,8).map(x=>`<div class="item-sub" style="margin:0;padding:3px 0;border-top:1px dashed var(--border);">📞 <b>${esc(lab(x))}</b> · ${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.by||'')}${x.note?'<br>💬 '+esc(x.note):''}${x.next?'<br>⏰ Agla call: '+esc(fmtDate(x.next)):''}${x.why?remWhyBadge({out:'notint',why:x.why}):''}</div>`).join('');
+  return `<div class="card" style="border-left:5px solid var(--teal);"><div class="item-name" style="font-size:14px;margin-bottom:6px;">⏰ Agli service kab due hai</div>${due}${last?`<div class="item-sub" style="margin-top:6px;">🕘 Pichli service: <b>${fmtDate(last)}</b></div>`:''}${isMoneyRole()?`<button class="primary-btn" data-act="custnote" data-id="${esc(c.id)}" style="margin:10px 0 0;">📝 Call / Remark likhein</button>`:''}<div class="item-sub" style="margin-top:8px;font-weight:700;">📞 Calling / Remarks${calls.length?' ('+calls.length+')':''}</div>${cl||'<div class="item-sub">Abhi koi call ya remark nahi.</div>'}${rm.map(t=>`<div class="item-sub" style="margin:0;">💬 ${esc(t)}</div>`).join('')}</div>`;
 }
 function renderCustomerProfile(){
   const c=STATE.customers.find(x=>x.id===STATE.customerDetailId);
@@ -6560,6 +6561,16 @@ function modalHtml(){
       <div class="field"><label>Agla call kab karna hai? (Baad me / Phone nahi utha ke liye)</label><input id="f_remNext" type="date" value="${addDaysStr(todayStr(),2)}"></div>
       <div class="field"><label>Remark / Review (customer ne kya bola)</label><textarea id="f_remNote" rows="3" placeholder="jaise: Shaam 5 baje call karne ko bola, ya 12 tareekh ko service chahiye"></textarea></div>
       <button class="primary-btn" id="modalSave">Remark Save Karein</button>`;
+  } else if(activeModal.type==='custNote'){
+    const c=STATE.customers.find(x=>x.id===activeModal.data.id)||{}, due=getAllDueCustomers(true).find(x=>x.id===c.id);
+    inner=`<div class="modal-head"><h3>📝 Call / Remark</h3><button class="close-x" id="modalClose">×</button></div>
+      <div class="card" style="background:var(--sky-pale);"><div class="item-name">${esc(c.name||'')}</div><div class="item-sub">📞 ${esc(c.phone||'')}${due?' · '+esc(due.dueLabel)+' · '+fmtDate(due.dueDate):''}</div></div>
+      <div class="field"><label>Kya hua?</label><select id="f_remOut"><option value="note">📝 Sirf remark / note</option>${['called','booked','later','noans','notint','done','wrong'].map(k=>k==='called'?'<option value="called">📞 Call hui</option>':`<option value="${k}">${REM_OUT[k][0]} ${REM_OUT[k][1]}</option>`).join('')}</select></div>
+      <div class="field" id="f_remWhyBox" style="display:none;"><label>❌ Customer ne mana kyon kiya?</label><select id="f_remWhy"><option value="">— chunein —</option>${Object.keys(REM_WHY).map(k=>`<option value="${k}">${REM_WHY[k][1]?'⚠️ Company ki galti — ':''}${REM_WHY[k][0]}</option>`).join('')}</select></div>
+      <div class="field"><label>Agla call kab karna hai? (Baad me / Phone nahi utha ke liye)</label><input id="f_remNext" type="date" value="${addDaysStr(todayStr(),2)}"></div>
+      <div class="field"><label>Remark (customer ne kya bola)</label><textarea id="f_remNote" rows="3" placeholder="jaise: AC ki awaaz aa rahi hai, 20 tareekh ko service chahiye"></textarea></div>
+      ${due?'<div class="item-sub" style="margin:-4px 0 8px;">Ye customer due list me hai — natija wahan bhi dikhega.</div>':''}
+      <button class="primary-btn" id="modalSave">Save Karein</button>`;
   } else if(activeModal.type==='acList'){
     inner=acListInner(activeModal.data);
   } else if(activeModal.type==='newChoice'){
@@ -6881,6 +6892,7 @@ function bindShellEvents(){
     else if(act==='gonav'){ STATE.view=id; activeModal=null; STATE.jobStatusFilter=''; STATE.jobPeriod=''; render(); }
     else if(act==='nperm'){ notifPerm(); }
     else if(act==='nlog'){ if(STATE.session.role!=='admin') return; activeModal={type:'loginLog',data:{}}; loadLoginLog(); render(); }
+    else if(act==='custnote'){ if(isMoneyRole()){ activeModal={type:'custNote',data:{id}}; render(); } }
     else if(act==='remnote'){ if(isMoneyRole()){ activeModal={type:'remNote',data:{id}}; render(); } }
     else if(act==='rembulk'){ STATE.remBulkOpen=!STATE.remBulkOpen; render(); }
     else if(act==='remproclear'){ STATE.remType='';STATE.remBrand='';STATE.remTc='';STATE.remQ='';STATE.remArea=[]; STATE.remShown=50; render(); }
@@ -7240,6 +7252,16 @@ function bindShellEvents(){
         const iso=dmyVal('fx'); if(!iso){ showToast('Din, Mahina aur Saal teeno chunein'); return; }
         const okk=await moneyFixDate(activeModal.data,iso); if(!okk){ showToast('Entry nahi mili'); return; }
         activeModal=null; showToast('Date theek ho gayi'); render();
+      } else if(activeModal.type==='custNote'){
+        const id=activeModal.data.id, c=STATE.customers.find(x=>x.id===id); if(!c){ activeModal=null; render(); return; }
+        const out=val('f_remOut')||'note', txt=String(val('f_remNote')||'').trim().slice(0,400), why=val('f_remWhy'), nx=val('f_remNext'), nxt=(out==='later'||out==='noans')?(nx||addDaysStr(todayStr(),out==='later'?2:1)):'';
+        if(out==='note'&&!txt){ showToast('Remark likhein'); return; }
+        if(out==='notint'&&!REM_WHY[why]){ showToast('Mana kyon kiya — wajah chunein'); return; }
+        if(out==='later'&&!nx){ showToast('Agla call kab karna hai, date daalein'); return; }
+        const due=getAllDueCustomers(true).find(x=>x.id===id);
+        if(due&&REM_OUT[out]&&out!=='new'){ const r=await saveRemark(id,due.dueDate,{out,note:txt,next:nx,date:todayStr(),why}); if(!r) return; if(r==='booked'){ jobCustQuery=''; jobCustSelectedId=id; activeModal={type:'addJob'}; } else activeModal=null; render(); return; }
+        c.notes=(c.notes||[]).concat({t:Date.now(),by:(STATE.session&&STATE.session.name)||'',out,text:txt,next:nxt,...(out==='notint'?{why}:{})}).slice(-50);
+        await saveKey(SKEY.CUSTOMERS, STATE.customers); showToast('Remark save ho gaya'); activeModal=null; render();
       } else if(activeModal.type==='remNote'){
         const r=await saveRemark(activeModal.data.id,(getAllDueCustomers().find(x=>x.id===activeModal.data.id)||{}).dueDate,{out:val('f_remOut'),note:val('f_remNote'),next:val('f_remNext'),date:val('f_remDate'),why:val('f_remWhy')});
         if(r){ if(r==='booked'){ jobCustQuery=''; jobCustSelectedId=activeModal.data.id; activeModal={type:'addJob'}; } else { activeModal=null; } render(); }
