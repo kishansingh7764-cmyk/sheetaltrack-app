@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.85">
+<meta name="st-build" content="9.9.86">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.85';
+const APP_BUILD='9.9.86';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -4490,7 +4490,7 @@ function renderShell(){
   if(officeMobile()){ if(!MV.includes(STATE.view)&&STATE.view!=='help'&&STATE.view!=='refer') STATE.view='mhome'; } else if(MV.includes(STATE.view)) STATE.view=homeViewFor(STATE.session.role);
   let body='';
   if(STATE.view==='mhome') body=renderMHome(); else if(STATE.view==='mattend') body=renderMAttend(); else if(STATE.view==='mprofile') body=renderMProfile(); else
-  if(STATE.view==='dashboard') body=((STATE.session.role==='admin'||STATE.session.role==='subadmin')?`<div class="card" data-navto="totals" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-left:4px solid var(--teal);"><div><div class="item-name">📊 Total Report</div><div class="item-sub" style="margin:0;">Customers · Technician · Leads · Calling — daba → hisse → poori detail</div></div><div class="item-name">›</div></div>`:'')+renderDashboard();
+  if(STATE.view==='dashboard') body=renderDashboard();
   else if(STATE.view==='totals') body=renderTotals();
   else if(STATE.view==='customers') body=renderCustomers();
   else if(STATE.view==='reminders') body=renderReminders();
@@ -4515,6 +4515,7 @@ function renderShell(){
   else if(STATE.view==='location'||STATE.view==='techhome') body=renderTechHome();
   else if(STATE.view==='attendance') body = (STATE.session.role==='technician'||STATE.session.role==='telecaller') ? renderMyAttendance() : renderAdminAttendance();
   else if(STATE.view==='settings') body=STATE.session.role==='technician'?renderTechProfile():STATE.session.role==='telecaller'?renderTelecallerProfile():renderSettings();
+  if((STATE.session.role==='admin'||STATE.session.role==='subadmin')&&!officeMobile()){ const TP={customers:totCustSection,jobs:totJobsSection,leads:totLeadSection,calling:totCallSection,staff:totTechSection}[STATE.view]; if(TP){ try{ body='<div class="tot-top">'+TP()+'</div>'+body; }catch(e){} } }
   if(STATE.view==='techhome'||STATE.view==='location'||STATE.view==='mhome'||STATE.view==='dashboard'||(STATE.view==='tdash'&&STATE.session.role==='telecaller')||(STATE.view==='leads'&&STATE.session.role==='telecaller')) body=referCardHtml()+body;
   return `
   <div class="topbar"><div class="brand"><div class="brand-mark" style="width:30px;height:30px;font-size:15px;">❄️</div><div class="brand-text"><div class="name">SheetalTrack</div><div class="who">${esc(STATE.session.name)} · ${roleLabel(STATE.session.role)} · <span id="syncBadge">${PENDING>0?'⏳ Sync ho raha hai':'✅ Saved'}</span></div></div></div>${((STATE.session.role==='admin'||STATE.session.role==='subadmin')&&!officeMobile())?`<button class="mini-btn" id="globalSearchBtn" style="margin-right:8px;padding:8px 11px;flex:none;">🔍</button>`:''}${bellHtml()}${langBtnHtml()}${themeBtnHtml()}${(STATE.session.role==='admin')?`<button class="mini-btn" data-act="gonav" data-id="settings" title="Settings" style="margin-right:5px;padding:8px 8px;flex:none;">⚙️</button>`:''}<button class="mini-btn" data-v9="refer" title="Refer karo, kamao" style="margin-right:5px;padding:8px 8px;flex:none;">🎁</button><button class="mini-btn" data-v9="help" title="Help" style="margin-right:5px;padding:8px 8px;flex:none;">❓</button><button class="logout-btn" id="logoutBtn">Logout</button></div>
@@ -4655,11 +4656,13 @@ function totLeadDetail(l){
    ${cl.length?`<div class="item-sub" style="margin:6px 0 2px;"><b>📞 Call history (${(l.callLog||[]).length})</b></div>${cl.map(x=>`<div class="item-sub" style="margin:0;">${fmtT(x.t)} · ${esc(x.by||'')} · ${esc(x.out||'')}</div>`).join('')}`:''}
    ${rm.length?`<div class="item-sub" style="margin:6px 0 2px;"><b>📝 Remarks</b></div>${rm.map(t=>`<div class="item-sub" style="margin:0;">• ${esc(t)}</div>`).join('')}`:''}</div>`;
 }
-function renderTotals(){
-  const role=STATE.session.role; if(role!=='admin'&&role!=='subadmin') return '';
+function totCtx(){
   const cs=STATE.customers||[], jobs=STATE.jobs||[], leads=STATE.leads||[];
   const jobsBy=new Map(); jobs.forEach(j=>{ if(!j.customerId) return; (jobsBy.get(j.customerId)||jobsBy.set(j.customerId,[]).get(j.customerId)).push(j); });
-  const cmap=new Map(cs.map(c=>[c.id,c]));
+  return {cs,jobs,leads,jobsBy,cmap:new Map(cs.map(c=>[c.id,c]))};
+}
+function totCustSection(){
+  const {cs,jobsBy}=totCtx();
   const g={act:[],lap:[],one:[],oth:[]}; cs.forEach(c=>{ const t=c.type||'amc'; if(t==='onetime') g.one.push(c); else if(t==='amc'){ (amcStatusOf(c)==='active'?g.act:g.lap).push(c); } else g.oth.push(c); });
   const cust=totBox('c','👥 Customers (sab ek jagah)',`Kul <b>${cs.length}</b> · AMC ${g.act.length+g.lap.length} · One-time ${g.one.length}`,()=>`
     <input id="tot_q" type="search" placeholder="Naam / phone / area se dhoondhein" value="${esc(STATE.tot.q||'')}" style="width:100%;margin-bottom:8px;box-sizing:border-box;">
@@ -4667,7 +4670,10 @@ function renderTotals(){
     ${totBox('c2','⌛ AMC khatam / band',g.lap.length+' customer (Renewal ke liye)',()=>totCustList('c2',g.lap,jobsBy))}
     ${totBox('c3','🔧 One-time service wale',g.one.length+' customer',()=>totCustList('c3',g.one,jobsBy))}
     ${g.oth.length?totBox('c4','💬 Enquiry / Quotation',g.oth.length+' customer',()=>totCustList('c4',g.oth,jobsBy)):''}`);
-  // technician team
+  return cust;
+}
+function totTechSection(){
+  const {jobs,cmap}=totCtx();
   const team=(STATE.staff||[]).filter(s=>s.role==='technician'||s.role==='helper'), ym=todayStr().slice(0,7);
   const tech=totBox('t','🧑‍🔧 Technician team',`${team.length} log · Kul job <b>${jobs.length}</b>`,()=>team.map(s=>{
     const J=jobs.filter(j=>j.assignedTo===s.id), D=J.filter(j=>j.status==='done'), op=J.filter(j=>j.status!=='done'&&j.status!=='rejected'), amt=D.reduce((a,j)=>a+(Number(j.amount)||0),0), by={}; J.forEach(j=>{ const l=totWorkLabel(j); by[l]=(by[l]||0)+1; });
@@ -4675,24 +4681,41 @@ function renderTotals(){
     return totBox(k,'🔧 '+esc(s.name||''),`Job ${J.length} · Done ${D.length} · Baaki ${op.length} · ${rupee(amt)}`,()=>`${totKv('Is mahine hazri',days+' din')}${totKv('Kul kamai (done jobs)',rupee(amt))}
       <div class="item-sub" style="margin:4px 0;">${Object.keys(by).map(x=>x+' <b>'+by[x]+'</b>').join(' · ')||'Koi job nahi'}</div>${L.slice(0,n).map(j=>totJobRow(j,cmap)).join('')}${totPager(k,L.length,n)}`);
   }).join('')||'<div class="empty">Koi technician nahi</div>');
-  // leads
+  return tech;
+}
+function totLeadSection(){
+  const {leads}=totCtx();
   const LB={amc:'📋 AMC (payment mili)',already:'🔁 Pehle se AMC',followup:'⏰ Follow-up',owncb:'↩️ Own CB',called:'📞 Call hui, AMC baaki',amcdone:'✅ Customer ban gayi',closed:'🗂 Band',none:'🆕 Abhi call nahi hui'}, lb={}; leads.forEach(l=>{ const b=leadBucket(l)||'none'; (lb[b]||(lb[b]=[])).push(l); });
   const lead=totBox('l','📇 Leads (calling data)',`Kul <b>${leads.length}</b> · ${Object.keys(lb).length} hisse`,()=>Object.keys(LB).filter(b=>lb[b]).map(b=>{ const k='l_'+b, n=(STATE.tot.more[k]||1)*TOT_PAGE; return totBox(k,LB[b],lb[b].length+' lead',()=>lb[b].slice(0,n).map(l=>{ const o=!!STATE.tot.row['L'+l.id]; return `<div style="border-top:1px solid var(--border,#d5e2e6);"><div data-totrow="${esc('L'+l.id)}" style="cursor:pointer;padding:8px 2px;display:flex;justify-content:space-between;gap:8px;"><div style="min-width:0;"><div class="item-name" style="font-size:14.5px;">${esc(l.customer||'—')}</div><div class="item-sub" style="margin:0;">${esc(l.mobile||'')}${l.area?' · '+esc(l.area):''}${l.assignedName?' · 🗂 '+esc(l.assignedName):''}</div></div><div class="item-sub">${o?'▾':'▸'}</div></div>${o?totLeadDetail(l):''}</div>`; }).join('')+totPager(k,lb[b].length,n)); }).join(''));
-  // calling total report
+  return lead;
+}
+function totCallSection(){
+  const {cs}=totCtx();
   let cst={rows:[],calls:0,later:0,amc:0}; try{ cst=callStats(0,1e15); }catch(e){}
   const dueLog=[]; cs.forEach(c=>(c.remLog||[]).forEach(x=>dueLog.push(x))); const oc={}; dueLog.forEach(x=>{ oc[x.out]=(oc[x.out]||0)+1; });
   const OL={booked:'✅ Booked',later:'⏰ Baad me',noans:'📵 Phone nahi utha',notint:'❌ Mana kiya',done:'✔ Ho chuka',wrong:'⚠ Galat number',note:'📝 Note',called:'📞 Call hui',new:'🆕 Naya'};
   const callb=totBox('k','📞 Calling ka total report',`Lead calls <b>${cst.calls+cst.later}</b> · Due/Renewal calls <b>${dueLog.length}</b>`,()=>`
     ${totBox('k1','📇 Lead calling (telecaller-wise)',(cst.calls+cst.later)+' call · '+cst.amc+' customer bane',()=>cst.rows.map(r=>{ const k='k1_'+(r.id||r.name), n=(STATE.tot.more[k]||1)*TOT_PAGE; return totBox(k,esc(r.name),'Call '+r.calls+' · Baad me '+r.later+' · Customer bane '+r.amc,()=>r.list.slice(0,n).map(x=>`<div class="item-sub" style="margin:0;padding:3px 0;border-top:1px dashed var(--border,#d5e2e6);">${fmtT(x.t)} · <b>${esc(x.cust||'')}</b> ${esc(x.mob||'')} · ${esc(x.out||'')}</div>`).join('')+totPager(k,r.list.length,n)); }).join('')||'<div class="empty">Koi call nahi</div>')}
     ${totBox('k2','🔁 Due / Renewal calling (customer ko)',dueLog.length+' call',()=>Object.keys(oc).sort((a,b)=>oc[b]-oc[a]).map(o=>{ const k='k2_'+o, n=(STATE.tot.more[k]||1)*TOT_PAGE, L=[]; cs.forEach(c=>(c.remLog||[]).forEach(x=>{ if(x.out===o) L.push({c,x}); })); L.sort((a,b)=>b.x.t-a.x.t); return totBox(k,OL[o]||esc(o),oc[o]+' call',()=>L.slice(0,n).map(y=>`<div class="item-sub" style="margin:0;padding:3px 0;border-top:1px dashed var(--border,#d5e2e6);">${fmtT(y.x.t)} · <b>${esc(y.c.name||'')}</b> · ${esc(y.x.by||'')}${y.x.note?' — '+esc(y.x.note):''}<br><span data-act="viewcust" data-id="${esc(y.c.id)}" style="color:var(--teal);cursor:pointer;">👤 Profile</span></div>`).join('')+totPager(k,L.length,n)); }).join('')||'<div class="empty">Abhi koi due call nahi</div>')}`);
+  return callb;
+}
+function totJobsSection(){
+  const {jobs,cmap}=totCtx(), g={}; jobs.forEach(j=>{ const l=totWorkLabel(j); (g[l]||(g[l]=[])).push(j); });
+  const dn=jobs.filter(j=>j.status==='done').length;
+  return totBox('j','🧾 Jobs ka total (kaam ki type se)',`Kul <b>${jobs.length}</b> · Done ${dn} · Baaki ${jobs.length-dn}`,()=>Object.keys(g).sort((a,b)=>g[b].length-g[a].length).map(l=>{ const k='j_'+l, n=(STATE.tot.more[k]||1)*TOT_PAGE, L=g[l].slice().sort((x,y)=>String(y.completedAt?ymd(new Date(y.completedAt)):y.date||'').localeCompare(String(x.completedAt?ymd(new Date(x.completedAt)):x.date||''))); return totBox(k,l,L.length+' job',()=>L.slice(0,n).map(j=>totJobRow(j,cmap)).join('')+totPager(k,L.length,n)); }).join('')||'<div class="empty">Koi job nahi</div>');
+}
+function renderTotals(){
+  const role=STATE.session.role; if(role!=='admin'&&role!=='subadmin') return '';
+  const cust=totCustSection(), tech=totTechSection(), lead=totLeadSection(), callb=totCallSection();
   return `<div class="row-between" style="margin-bottom:8px;"><button class="mini-btn" data-navto="dashboard">‹ Home</button><div class="item-name">📊 Total Report</div><span></span></div>
    <div class="item-sub" style="margin-bottom:10px;">Daba kholo → hisse → har ek ki poori detail. Bhaari list 40-40 karke khulti hai.</div>${cust}${tech}${lead}${callb}`;
 }
-document.addEventListener('click',ev=>{ const t=ev.target&&ev.target.closest&&ev.target.closest('[data-tot],[data-totrow],[data-totmore]'); if(!t||STATE.view!=='totals') return;
+document.addEventListener('click',ev=>{ const t=ev.target&&ev.target.closest&&ev.target.closest('[data-tot],[data-totrow],[data-totmore]'); if(!t) return;
   const T=STATE.tot; if(t.hasAttribute('data-tot')){ const k=t.getAttribute('data-tot'); T.open[k]=!T.open[k]; }
   else if(t.hasAttribute('data-totrow')){ const k=t.getAttribute('data-totrow'); T.row[k]=!T.row[k]; }
   else { const k=t.getAttribute('data-totmore'); T.more[k]=(T.more[k]||1)+1; }
   const y=window.scrollY; render(); try{ window.scrollTo(0,y); }catch(e){} });
+document.addEventListener('toggle',ev=>{ const e=ev.target; if(e&&e.getAttribute&&e.getAttribute('data-dashmore')) STATE.dashMore=e.open; },true);
 document.addEventListener('input',ev=>{ const e=ev.target; if(!e||e.id!=='tot_q') return; clearTimeout(window.__totT); window.__totT=setTimeout(()=>{ STATE.tot.q=e.value; const p=e.selectionStart, y=window.scrollY; render(); const n=document.getElementById('tot_q'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(x){} } try{ window.scrollTo(0,y); }catch(x){} },350); });
 
 function renderDashboard(){
@@ -4731,9 +4754,12 @@ function renderDashboard(){
       <div class="stat-card" data-navto="reminders" style="cursor:pointer;"><div class="stat-num" style="color:${(dueSoon.length+oneTimeDue.length)?'var(--amber)':'var(--teal-deep)'}">${dueSoon.length+oneTimeDue.length}</div><div class="stat-label">Service Due Soon ›</div></div>
       <div class="stat-card" data-navto="jobs" style="cursor:pointer;"><div class="stat-num">${STATE.jobs.length}</div><div class="stat-label">Total Jobs ›</div></div>
       <div class="stat-card" data-navto="map" style="cursor:pointer;"><div class="stat-num" style="color:var(--green)">${liveNow.length}/${techs.length}</div><div class="stat-label">Technicians Live ›</div></div>
+      <div class="stat-card" data-navto="leads" style="cursor:pointer;"><div class="stat-num">${(STATE.leads||[]).filter(l=>!l.dismissed&&!l.called&&!l.convertedJobId).length}</div><div class="stat-label">Naye Leads ›</div></div>
+      <div class="stat-card" data-navto="calling" style="cursor:pointer;"><div class="stat-num">${(()=>{ try{ const d=new Date(); d.setHours(0,0,0,0); const r=callStats(d.getTime(),d.getTime()+864e5); return r.calls+r.later; }catch(e){ return 0; } })()}</div><div class="stat-label">Aaj ki Calls ›</div></div>
     </div>
     ${STATE.session.role==='subadmin'?incCardHtml():''}
     ${attentionHtml(dueSoon)}
+    <details data-dashmore="1" ${STATE.dashMore?'open':''} style="margin:4px 0 10px;"><summary class="item-name" style="cursor:pointer;padding:10px 12px;background:var(--card,#fff);border:1px solid var(--border,#d5e2e6);border-radius:10px;">📋 Aur details <span class="item-sub" style="display:inline;margin:0;">(Task status, Aaj ka overview, Attendance, Team, Service due list)</span></summary>
     <div class="dash2"><div class="dcol">
     <div class="row-between" style="margin-bottom:12px;align-items:center;">
       <div class="section-title" style="margin:0;">Task Status</div>
@@ -4795,7 +4821,7 @@ function renderDashboard(){
     ${(dueSoon.length+oneTimeDue.length)===0?`<div class="empty-state"><span class="ic">✅</span><p>Koi service due nahi hai agle kuch dinon mein</p></div>`:
       [...dueSoon,...oneTimeDue].slice(0,isDeskUI()?7:3).map(c=>{ const due=c.dueDate||(c.type==='amc'?c.expiryDate:addMonths(c.lastService,c.intervalMonths)); const d=daysUntil(due); return `<div class="card" data-viewcust="${c.id}" style="cursor:pointer;"><div class="row-between"><div><div class="item-name">${esc(c.name)} ›</div><div class="item-sub">${esc(c.phone||'')}${c.address?' · '+esc(c.address):''}</div><div class="item-sub">${c.dueLabel||'Service Due'}</div></div><span class="pill ${d<0?'pill-red':'pill-amber'}">${d<0?Math.abs(d)+'d overdue':'in '+d+'d'}</span></div></div>`; }).join('')}
     ${(dueSoon.length+oneTimeDue.length)>(isDeskUI()?7:3)?`<div class="item-sub" data-navto="reminders" style="text-align:center;cursor:pointer;color:var(--teal);font-weight:600;padding:6px 0;">+${dueSoon.length+oneTimeDue.length-3} aur — sab dekhein ›</div>`:''}
-    </div></div>
+    </div></div></details>
   `;
 }
 
