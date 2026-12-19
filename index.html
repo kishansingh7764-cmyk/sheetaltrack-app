@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.86">
+<meta name="st-build" content="9.9.87">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.86';
+const APP_BUILD='9.9.87';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -4492,6 +4492,7 @@ function renderShell(){
   if(STATE.view==='mhome') body=renderMHome(); else if(STATE.view==='mattend') body=renderMAttend(); else if(STATE.view==='mprofile') body=renderMProfile(); else
   if(STATE.view==='dashboard') body=renderDashboard();
   else if(STATE.view==='totals') body=renderTotals();
+  else if(STATE.view==='jobcal') body=renderJobCal();
   else if(STATE.view==='customers') body=renderCustomers();
   else if(STATE.view==='reminders') body=renderReminders();
   else if(STATE.view==='renewals') body=isMoneyRole()?renderRenewals():'';
@@ -4515,7 +4516,7 @@ function renderShell(){
   else if(STATE.view==='location'||STATE.view==='techhome') body=renderTechHome();
   else if(STATE.view==='attendance') body = (STATE.session.role==='technician'||STATE.session.role==='telecaller') ? renderMyAttendance() : renderAdminAttendance();
   else if(STATE.view==='settings') body=STATE.session.role==='technician'?renderTechProfile():STATE.session.role==='telecaller'?renderTelecallerProfile():renderSettings();
-  if((STATE.session.role==='admin'||STATE.session.role==='subadmin')&&!officeMobile()){ const TP={customers:totCustSection,jobs:totJobsSection,leads:totLeadSection,calling:totCallSection,staff:totTechSection}[STATE.view]; if(TP){ try{ body='<div class="tot-top">'+TP()+'</div>'+body; }catch(e){} } }
+  if((STATE.session.role==='admin'||STATE.session.role==='subadmin')&&!officeMobile()){ const TP={customers:totCustSection,jobs:totJobsSection,leads:totLeadSection,calling:totCallSection,staff:totTechSection}[STATE.view]; if(TP){ try{ body='<div class="tot-top">'+(STATE.view==='jobs'?'<button class="mini-btn" data-navto="jobcal" style="margin-bottom:8px;">📆 Din ka calendar (kaun kahan jayega)</button>':'')+TP()+'</div>'+body; }catch(e){} } }
   if(STATE.view==='techhome'||STATE.view==='location'||STATE.view==='mhome'||STATE.view==='dashboard'||(STATE.view==='tdash'&&STATE.session.role==='telecaller')||(STATE.view==='leads'&&STATE.session.role==='telecaller')) body=referCardHtml()+body;
   return `
   <div class="topbar"><div class="brand"><div class="brand-mark" style="width:30px;height:30px;font-size:15px;">❄️</div><div class="brand-text"><div class="name">SheetalTrack</div><div class="who">${esc(STATE.session.name)} · ${roleLabel(STATE.session.role)} · <span id="syncBadge">${PENDING>0?'⏳ Sync ho raha hai':'✅ Saved'}</span></div></div></div>${((STATE.session.role==='admin'||STATE.session.role==='subadmin')&&!officeMobile())?`<button class="mini-btn" id="globalSearchBtn" style="margin-right:8px;padding:8px 11px;flex:none;">🔍</button>`:''}${bellHtml()}${langBtnHtml()}${themeBtnHtml()}${(STATE.session.role==='admin')?`<button class="mini-btn" data-act="gonav" data-id="settings" title="Settings" style="margin-right:5px;padding:8px 8px;flex:none;">⚙️</button>`:''}<button class="mini-btn" data-v9="refer" title="Refer karo, kamao" style="margin-right:5px;padding:8px 8px;flex:none;">🎁</button><button class="mini-btn" data-v9="help" title="Help" style="margin-right:5px;padding:8px 8px;flex:none;">❓</button><button class="logout-btn" id="logoutBtn">Logout</button></div>
@@ -4717,6 +4718,43 @@ document.addEventListener('click',ev=>{ const t=ev.target&&ev.target.closest&&ev
   const y=window.scrollY; render(); try{ window.scrollTo(0,y); }catch(e){} });
 document.addEventListener('toggle',ev=>{ const e=ev.target; if(e&&e.getAttribute&&e.getAttribute('data-dashmore')) STATE.dashMore=e.open; },true);
 document.addEventListener('input',ev=>{ const e=ev.target; if(!e||e.id!=='tot_q') return; clearTimeout(window.__totT); window.__totT=setTimeout(()=>{ STATE.tot.q=e.value; const p=e.selectionStart, y=window.scrollY; render(); const n=document.getElementById('tot_q'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(x){} } try{ window.scrollTo(0,y); }catch(x){} },350); });
+
+/* ===== v9.9.87: Raste mein (ETA), Review maangna, Din ka calendar ===== */
+const ETA_MINS=[15,30,45,60];
+const isOfficeRole=()=>{ const r=STATE.session&&STATE.session.role; return r==='admin'||r==='subadmin'; };
+const etaFresh=j=>!!(j&&j.onway&&j.onway.eta&&Date.now()<j.onway.eta+3*3600e3&&j.status!=='done'&&j.status!=='rejected');
+function etaTime(ts){ const d=new Date(ts); let h=d.getHours(); const m=d.getMinutes(), ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+String(m).padStart(2,'0')+' '+ap; }
+function etaBadge(j){ return etaFresh(j)?`<span class="pill pill-sky" style="margin-right:4px;">🚗 Raste mein · ETA ${etaTime(j.onway.eta)}</span>`:''; }
+function etaBtns(j){
+  const role=STATE.session.role, c=STATE.customers.find(x=>x.id===j.customerId)||{}, b=STATE.businessInfo||{}, tn=(STATE.staff.find(x=>x.id===j.assignedTo)||{}).name||'hamare technician';
+  let h=etaBadge(j);
+  if(j.status==='pending'||j.status==='ongoing'||j.status==='onhold'){ if(role==='technician'||role==='helper'||isOfficeRole()) h+=`<button class="mini-btn" data-eta="open" data-id="${esc(j.id)}">🚗 ${etaFresh(j)?'ETA badlein':'Raste mein'}</button>`; }
+  if(isOfficeRole()&&c.phone){
+    if(etaFresh(j)){ const m=Math.max(1,Math.round((j.onway.eta-Date.now())/60000)); h+=`<a class="mini-btn" style="text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent('Namaste '+(c.name||'')+' ji, '+(b.name||'Super Air Cool')+' ke technician '+tn+' lagbhag '+m+' minute me aapke yahan pahunch rahe hain. Kripya ghar par rahein.')}">💬 Customer ko ETA</a>`; }
+    if(j.status==='done'&&b.reviewLink){ h+=`<a class="mini-btn" style="text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent('Namaste '+(c.name||'')+' ji, '+(b.name||'Super Air Cool')+' ki service ke liye dhanyavaad! Aapka anubhav kaisa raha? 1 minute nikaal kar review dein: '+b.reviewLink)}">⭐ Review maango</a>`; }
+    else if(j.status==='done'){ h+=`<span class="item-sub" style="margin:0;">⭐ Review link: Settings → Business</span>`; }
+  }
+  return h;
+}
+function renderJobCal(){
+  const d=STATE.jcDate||todayStr(), J=(STATE.jobs||[]).filter(j=>j.date===d&&j.status!=='rejected').sort((a,b)=>String(a.time||'99').localeCompare(String(b.time||'99')));
+  const techs=(STATE.staff||[]).filter(x=>x.role==='technician'||x.role==='helper'), ids=new Set(techs.map(x=>x.id));
+  const card=j=>{ const c=STATE.customers.find(x=>x.id===j.customerId)||{}, ic={done:'✅',ongoing:'▶',onhold:'⏸'}[j.status]||'⏳';
+    return `<div class="card" style="margin:0 0 6px;padding:8px 10px;"><div class="row-between" style="gap:6px;"><span data-viewcust="${esc(c.id||'')}" style="cursor:pointer;font-weight:700;color:var(--teal);">${ic} ${esc(c.name||'Customer')}</span><span class="item-sub" style="margin:0;white-space:nowrap;">${esc(j.time||'')}</span></div><div class="item-sub" style="margin:2px 0;">${esc(j.title||'')}${c.area?' · '+esc(c.area):''}</div>${etaBadge(j)}${jobIsOpen(j)?`<select data-quickassign="${esc(j.id)}" style="margin-top:4px;padding:6px 8px;font-size:12.5px;width:100%;"><option value="">🔴 Unassigned</option>${techOptionsHtml(j.date,j.assignedTo)}</select>`:''}</div>`; };
+  const col=(t,L,warn)=>`<div style="min-width:0;"><div class="item-name" style="margin-bottom:6px;${warn&&L.length?'color:#c0392b;':''}">${t} <span class="item-sub" style="display:inline;margin:0;">(${L.length})</span></div>${L.map(card).join('')||'<div class="item-sub" style="opacity:.6;">Koi kaam nahi</div>'}</div>`;
+  const un=J.filter(j=>!j.assignedTo||!ids.has(j.assignedTo));
+  return `<div class="row-between" style="margin-bottom:8px;gap:6px;"><button class="mini-btn" data-navto="jobs">‹ Jobs</button><div class="item-name">📆 Din ka calendar</div><span></span></div>
+  <div class="row-between" style="margin-bottom:10px;gap:6px;"><button class="mini-btn" data-jc="-1">‹</button><input type="date" id="jc_date" value="${esc(d)}" style="flex:1;min-width:0;"><button class="mini-btn" data-jc="1">›</button><button class="mini-btn" data-jc="0">Aaj</button></div>
+  <div class="item-sub" style="margin-bottom:8px;">${fmtDate(d)} · kul <b>${J.length}</b> kaam. Job ko doosre technician ko dene ke liye neeche ka dropdown badlein.</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;align-items:start;">${col('🔴 Assign nahi hua',un,true)}${techs.map(x=>col('🔧 '+esc(x.name||''),J.filter(j=>j.assignedTo===x.id))).join('')}</div>`;
+}
+document.addEventListener('click',async ev=>{ const t=ev.target&&ev.target.closest&&ev.target.closest('[data-eta],[data-jc]'); if(!t) return;
+  if(t.hasAttribute('data-jc')){ const n=Number(t.getAttribute('data-jc')); STATE.jcDate=n===0?todayStr():addDaysStr(STATE.jcDate||todayStr(),n); render(); return; }
+  const a=t.getAttribute('data-eta'), id=t.getAttribute('data-id');
+  if(a==='open'){ activeModal={type:'etaPick',data:{id}}; render(); }
+  else if(a==='set'){ const j=STATE.jobs.find(x=>x.id===id); if(!j) return; const m=Number(t.getAttribute('data-m'))||30, now=Date.now(); j.onway={t:now,eta:now+m*60000,m:m,by:(STATE.session&&STATE.session.name)||''}; const ok=await saveKey(SKEY.JOBS,STATE.jobs); activeModal=null; showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'🚗 Office ko ETA mil gaya ('+m+' min)'); render(); }
+});
+document.addEventListener('change',ev=>{ const e=ev.target; if(e&&e.id==='jc_date'&&/^\d{4}-\d{2}-\d{2}$/.test(e.value)){ STATE.jcDate=e.value; render(); } });
 
 function renderDashboard(){
   if(!STATE.taskPeriod) STATE.taskPeriod='total';
@@ -5127,7 +5165,7 @@ function renderCustomerProfile(){
     ${convertBtnsHtml(c)}
       <div class="item-sub" style="margin-top:6px;">${c.phone||''}${c.phone2?' / '+c.phone2:''}${c.email?' · '+c.email:''}</div>
       <div class="item-sub">${c.address||''}${c.landmark?', '+c.landmark:''}${c.city?', '+c.city:''}${c.state?', '+c.state:''}${c.pincode?' - '+c.pincode:''}</div>
-      <div class="card-actions" style="margin-top:10px;">${STATE.session.role!=='technician'?`<button class="mini-btn" data-v9="compnew" data-id="${c.id}">📢 Complaint</button>`:''}${c.phone?`<a class="mini-btn primary" style="text-decoration:none;" href="tel:${c.phone}">📞 Call</a>`:''}${c.phone?`<a class="mini-btn" style="text-decoration:none;" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(custWaMsg(c))}">💬 WhatsApp</a>`:''}${custMapUrl(c)?`<a class="mini-btn" style="text-decoration:none;" target="_blank" rel="noopener" href="${esc(custMapUrl(c))}">🧭 Navigate</a>`:''}<button class="mini-btn" data-v9="cpin" data-id="${c.id}">📍 ${c.pin?'Pin update':'Pin save'}</button>${STATE.session.role==='technician'?'':`<button class="mini-btn" data-v9="cshare" data-id="${c.id}">📤 Share</button><button class="mini-btn" data-act="editcust" data-id="${c.id}">✏️ Details Badlein</button><button class="mini-btn primary" data-act="newjobfor" data-id="${c.id}">➕ Job Banao</button>${isMoneyRole()?`<button class="mini-btn" data-act="newbill" data-id="${c.id}">🧾 Bill Banao</button>`:''}${canNewAmc(c)?`<button class="mini-btn primary" data-act="newamc" data-id="${c.id}">🆕 Naya AMC</button>`:''}${(c.type!=='amc'&&STATE.session.role!=='technician'&&amcTwinOf(c))?`<button class="mini-btn" style="background:#fff4d6;border-color:#e0b100;" data-v9="nmone" data-id="${c.id}">🔗 AMC profile mili — Jodo (${TWIN_TIER_TXT[amcTwinTier(c)]||''})</button>`:''}${twinPickHtml(c)}${c.type==='amc'?`<button class="mini-btn" data-act="renewamc" data-id="${c.id}">🔁 Renewal Karein</button>`:''}`}</div>
+      <div class="card-actions" style="margin-top:10px;">${STATE.session.role!=='technician'?`<button class="mini-btn" data-v9="compnew" data-id="${c.id}">📢 Complaint</button>`:''}${c.phone?`<a class="mini-btn primary" style="text-decoration:none;" href="tel:${c.phone}">📞 Call</a>`:''}${c.phone&&!techMaskOn()?`<a class="mini-btn" style="text-decoration:none;" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(custWaMsg(c))}">💬 WhatsApp</a>`:''}${custMapUrl(c)?`<a class="mini-btn" style="text-decoration:none;" target="_blank" rel="noopener" href="${esc(custMapUrl(c))}">🧭 Navigate</a>`:''}<button class="mini-btn" data-v9="cpin" data-id="${c.id}">📍 ${c.pin?'Pin update':'Pin save'}</button>${STATE.session.role==='technician'?'':`<button class="mini-btn" data-v9="cshare" data-id="${c.id}">📤 Share</button><button class="mini-btn" data-act="editcust" data-id="${c.id}">✏️ Details Badlein</button><button class="mini-btn primary" data-act="newjobfor" data-id="${c.id}">➕ Job Banao</button>${isMoneyRole()?`<button class="mini-btn" data-act="newbill" data-id="${c.id}">🧾 Bill Banao</button>`:''}${canNewAmc(c)?`<button class="mini-btn primary" data-act="newamc" data-id="${c.id}">🆕 Naya AMC</button>`:''}${(c.type!=='amc'&&STATE.session.role!=='technician'&&amcTwinOf(c))?`<button class="mini-btn" style="background:#fff4d6;border-color:#e0b100;" data-v9="nmone" data-id="${c.id}">🔗 AMC profile mili — Jodo (${TWIN_TIER_TXT[amcTwinTier(c)]||''})</button>`:''}${twinPickHtml(c)}${c.type==='amc'?`<button class="mini-btn" data-act="renewamc" data-id="${c.id}">🔁 Renewal Karein</button>`:''}`}</div>
     </div>
     ${STATE.session.role==='technician'?'':custDueCardHtml(c)+amcDetailsHtml(c)+acCardHtml(c)+amcHistoryHtml(c)+(STATE.session.role==='admin'?billHistoryHtml(c):'')+amcCancelHtml(c)+leadSyncHtml(c)+custHistHtml(c)+custIssueHtml(c)}
     ${c.type==='amc'?`<div class="card">
@@ -5300,6 +5338,7 @@ function jobCardCompact(j){
         ${isOpen?`<button class="mini-btn danger" data-act="jobstatus" data-status="rejected" data-id="${j.id}">Cancel</button>`:''}
         ${isOpen?`<button class="mini-btn" data-act="jobresched" data-id="${j.id}">📅 Date Badlein</button>`:''}
         ${STATE.session.role!=='technician'?`<button class="mini-btn" data-act="jobtime" data-id="${j.id}">⏰ ${j.time?'Time Badlein':'Time Likhein'}</button>`:''}
+        ${etaBtns(j)}
         ${j.status==='ongoing'?`<button class="mini-btn primary" data-act="completejob" data-id="${j.id}">Mark Done</button>`:''}
         ${j.status==='done'?`<button class="mini-btn primary" data-act="invoice" data-id="${j.id}">🧾 Bill</button><button class="mini-btn" data-act="billpdf" data-id="${j.id}">📄 PDF</button>`:''}
         ${STATE.session.role==='admin'?`<button class="mini-btn danger" data-act="deljob" data-id="${j.id}">Delete</button>`:''}
@@ -6054,8 +6093,8 @@ function myJobCard(j){
   const vg=j.visitGap==='revisit'?`<div class="item-sub" style="background:#fff4e0;border-radius:8px;padding:5px 9px;margin-top:6px;color:#8a5a0f;">🔁 Revisit — pichli service ${j.visitGapDays} din pehle hui thi</div>`:j.visitGap==='repair'?`<div class="item-sub" style="background:#fff4e0;border-radius:8px;padding:5px 9px;margin-top:6px;color:#8a5a0f;">🔧 Repair visit — pichli service ${j.visitGapDays} din pehle hui thi</div>`:'';
   const head=`<div class="row-between" style="align-items:flex-start;gap:8px;"><div style="min-width:0;">${nameHtml}<div class="item-sub" style="margin-top:2px;">${esc(j.title||'Job')}${j.tag?` <span class="pill pill-sky">${esc(j.tag)}</span>`:''}</div></div><span class="pill ${statusPill(j.status)}" style="flex:none;">${statusLabel(j.status)}</span></div><div class="item-sub" style="margin-top:6px;">📅 ${fmtDate(j.date)}${jobTimeSfx(j)}${late?' <span class="pill pill-red">Late</span>':''}${j.status==='onhold'&&j.holdReason?' · ⏸ '+esc(j.holdReason):''}</div>${vg}${cr?`<div class="item-sub" style="margin-top:6px;color:#a12a20;">⏳ Cancel request office ke paas hai</div>`:''}`;
   const prim=j.status==='ongoing'?`<button class="mini-btn primary" data-act="completejob" data-id="${j.id}">Mark Done</button>`:`<button class="mini-btn primary" data-act="jobstatus" data-status="ongoing" data-id="${j.id}">${j.status==='onhold'?'▶ Resume':'Start'}</button>`;
-  const quick=`${mapLink?`<a class="mini-btn" style="text-decoration:none;" href="${mapLink}" target="_blank">🧭 Navigate</a>`:''}${cust&&cust.phone?`<a class="mini-btn" style="text-decoration:none;" data-calllog="${j.id}" href="tel:${esc(cust.phone)}">📞 Call</a>`:''}${prim}`;
-  const more=`${compLine(j)}${cust&&cust.phone?`<div class="item-sub">📞 ${esc(cust.phone)}</div>`:''}${cust&&cust.address?`<div class="item-sub">📍 ${esc(cust.address)}</div>`:''}${j.amount?`<div class="item-sub">💰 ${rupee(j.amount)}</div>`:''}
+  const quick=`${mapLink?`<a class="mini-btn" style="text-decoration:none;" href="${mapLink}" target="_blank">🧭 Navigate</a>`:''}${cust&&cust.phone?`<a class="mini-btn" style="text-decoration:none;" data-calllog="${j.id}" href="tel:${esc(cust.phone)}">📞 Call</a>`:''}${prim}${etaBtns(j)}`;
+  const more=`${compLine(j)}${cust&&cust.phone?`<div class="item-sub">📞 ${custPhHtml(cust.phone)}</div>`:''}${cust&&cust.address?`<div class="item-sub">📍 ${esc(cust.address)}</div>`:''}${j.amount?`<div class="item-sub">💰 ${rupee(j.amount)}</div>`:''}
     ${(j.notes&&!isComp(j))?`<div style="margin-top:8px;background:var(--amber-pale);border-left:3px solid var(--amber);border-radius:6px;padding:10px 12px;"><div style="font-size:11px;font-weight:700;color:#8A5A0F;">Note from office</div><div style="font-size:13.5px;color:#5C3D0F;margin-top:2px;">${esc(j.notes)}</div></div>`:''}
     ${j.checklist&&j.checklist.length?`<div style="margin-top:8px;">${j.checklist.map((item,idx)=>`<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13.5px;${item.done?'color:var(--ink-faint);text-decoration:line-through;':''}"><input type="checkbox" ${item.done?'checked':''} data-checklist="${j.id}:${idx}" style="width:17px;height:17px;">${esc(item.text)}</label>`).join('')}</div>`:''}
     ${mediaHtml(j.id)}
@@ -6525,6 +6564,7 @@ function renderSettings(){
       <div class="card"><div class="item-sub" style="margin-bottom:8px;">Razorpay (ya koi bhi) <b>Payment Link / Payment Page</b> ka URL yahan daalein. Baaki Payment ke "💬 Yaad dilao" message me ye link khud lag jayega. Razorpay ki secret key yahan kabhi mat daalein.</div>
         <div class="field"><label>Payment link (https://rzp.io/l/… )</label><input id="pc_link" placeholder="https://rzp.io/l/aapka-link" value="${esc((b&&b.payLink)||'')}"></div>
         <div class="field"><label>Apna domain (sirf yaad ke liye, jaise app.superaircool.in)</label><input id="pc_domain" placeholder="app.example.in" value="${esc((b&&b.domain)||'')}"></div>
+        <div class="field"><label>⭐ Review ka link (Google Maps review link) — job ke baad customer ko bhejne ke liye</label><input id="pc_review" placeholder="https://g.page/r/..." value="${esc((b&&b.reviewLink)||'')}"></div>
         <div class="card-actions"><button class="mini-btn primary" data-act="paycfgsave">💾 Save</button></div></div>
       <div class="section-title" style="margin-top:14px;">🔒 Technician ko customer ka number na dikhao</div>
       <div class="card"><div class="item-sub" style="margin-bottom:8px;">Jis technician / helper ko tick karoge, use app me customer ka number <b>98xxxxxx10</b> dikhega, par <b>📞 Call</b> button chalega (wo seedha call kar sakta hai). WhatsApp button usse chhup jaayega. Jinko tick nahi, unhe sab pehle jaisa. <br><span class="dim">Dhyan: phone ke dialer / call history me number phir bhi dikh sakta hai — ye sirf app me chhupata hai.</span></div>
@@ -7027,7 +7067,7 @@ function bindShellEvents(){
     else if(act==='remautoopen'){ STATE.remAutoOpen=!STATE.remAutoOpen; render(); }
     else if(act==='remcfgsave'){ await remCfgSave(); }
     else if(act==='maskcfgsave'){ const ids=Array.from(document.querySelectorAll('.mk_t:checked')).map(e=>e.getAttribute('data-id')); STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{maskTechIds:ids}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'✅ Save ho gaya'); render(); }
-    else if(act==='paycfgsave'){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():''; }, lk=g('pc_link'); if(lk&&!/^https:\/\//i.test(lk)){ showToast('Link https:// se shuru hona chahiye'); return; } STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{payLink:lk,domain:g('pc_domain')}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'✅ Save ho gaya'); render(); }
+    else if(act==='paycfgsave'){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():''; }, lk=g('pc_link'); if(lk&&!/^https:\/\//i.test(lk)){ showToast('Link https:// se shuru hona chahiye'); return; } STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{payLink:lk,domain:g('pc_domain'),reviewLink:(/^https:\/\//i.test(g('pc_review'))?g('pc_review'):'')}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'✅ Save ho gaya'); render(); }
     else if(act==='remapisend'){ await remApiSend(); }
     else if(act==='remstage'){ const k=el.dataset.k; STATE.remPer=k==='pre'?'week':k==='due'?'today':'lateall'; STATE.remFilter='all'; STATE.remShown=50; STATE.remSel={}; remStageList(k).forEach(c=>{ STATE.remSel[c.id]=true; }); STATE.remBulkOpen=true; STATE.waDone={}; render(); showToast('Select ho gaye — neeche Bulk Message se WhatsApp / Email bhejein'); }
     else if(act==='mtab'){ MONEY.tab=id; render(); }
@@ -8136,6 +8176,7 @@ function v9ModalHtml(){
   if(t==='custShare') return custShareHtml(d);
   if(t==='advAdd'||t==='advList') return advModalHtml(t,d);
   if(t==='salary') return salaryHtml(d);
+  if(t==='etaPick') return `<div class="modal-head"><h3>🚗 Kitni der me pahunchoge?</h3><button class="close-x" id="modalClose">×</button></div><div class="item-sub" style="margin-bottom:10px;">Office ko ETA dikhega.</div>${ETA_MINS.map(m=>`<button class="primary-btn" data-eta="set" data-m="${m}" data-id="${esc(d.id)}" style="margin-bottom:8px;">${m} minute</button>`).join('')}`;
   return null;
 }
 function v9PostRender(){
