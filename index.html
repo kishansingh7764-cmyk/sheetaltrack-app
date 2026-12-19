@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.81">
+<meta name="st-build" content="9.9.84">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.81';
+const APP_BUILD='9.9.84';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -2731,6 +2731,10 @@ function classifyWork(t){
   if(/repair|gas|pcb|capac|capic|compressor|visit|leak|remote|fan|motor|sensor|top.?up|charging|thermostat|choke|relay|noise|cooling|not working|coil|wiring|mcb/.test(t)) return 'repair';
   return 'onetime';
 }
+const techMaskOn=()=>{ const se=STATE.session||{}; return (se.role==='technician'||se.role==='helper')&&((STATE.businessInfo||{}).maskTechIds||[]).indexOf(se.staffId)>-1; };
+const maskPh=p=>{ const s=String(p||'').replace(/\s/g,''); return s.length>5?s.slice(0,2)+'xxxxxx'+s.slice(-2):'xxxx'; };
+const custPhHtml=p=>{ if(!techMaskOn()) return `<a href="tel:${esc(p)}" style="color:var(--teal);">${esc(p)}</a>`; return `<span>${maskPh(p)}</span> <a class="mini-btn" style="text-decoration:none;padding:3px 8px;" href="tel:${esc(p)}">📞 Call</a>`; };
+const remNoansN=c=>{ const l=c.remLog||[]; let n=0; for(let i=l.length-1;i>=0;i--){ if(l[i].due!==c.dueDate||l[i].out!=='noans') break; n++; } return n; };
 const isMoneyRole=()=>STATE.session&&(STATE.session.role==='admin'||STATE.session.role==='subadmin');
 const isAdminOnly=()=>!!(STATE.session&&STATE.session.role==='admin');
 function fmtDMY(s){ const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[3]+'/'+m[2]+'/'+m[1]:''; }
@@ -4828,10 +4832,10 @@ async function saveRemark(id,due,o){
   let next=o.next||'';
   if(out==='later'&&!next){ showToast('Kab dobara call karna hai, wo date daalein'); return false; }
   if(out==='notint'&&!REM_WHY[o.why]){ showToast('Mana kyon kiya — wajah chunein'); return false; }
-  if(out==='noans'&&!next) next=addDaysStr(todayStr(),1);
+  let capped=false; if(out==='noans'){ const prevN=remNoansN({remLog:c.remLog||[],dueDate:due}); if(prevN+1>=3){ next=addDaysStr(todayStr(),3); capped=true; } else if(!next) next=addDaysStr(todayStr(),1); }
   if(out!=='later'&&out!=='noans') next='';
   c.remLog=(c.remLog||[]).concat({t:dateTs(o.date),by:(STATE.session&&STATE.session.name)||'',out,note:String(o.note||'').trim().slice(0,400),next,due,...(out==='notint'?{why:o.why,fault:REM_WHY[o.why][1]?1:0}:{})}).slice(-30);
-  await saveKey(SKEY.CUSTOMERS, STATE.customers); showToast(out==='booked'?'✅ Remark save — ab job bana lein':'Remark save ho gaya'); return out;
+  await saveKey(SKEY.CUSTOMERS, STATE.customers); showToast(out==='booked'?'✅ Remark save — ab job bana lein':capped?'📵 3 baar phone nahi utha — ab WhatsApp/SMS bhejein. Agla call 3 din baad':'Remark save ho gaya'); return out;
 }
 function addDaysStr(d,n){ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ymd(x); }
 function remWaOpen(c){ window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(remMsg(c)),'_blank'); STATE.waDone=STATE.waDone||{}; STATE.waDone[c.id]=true; render(); }
@@ -5166,7 +5170,7 @@ function jobCardCompact(j){
   let more='';
   if(open){
     more=`<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
-      ${cust&&cust.phone?`<div class="item-sub">📞 <a href="tel:${esc(cust.phone)}" style="color:var(--teal);">${esc(cust.phone)}</a></div>`:''}${cust&&cust.address?`<div class="item-sub">📍 ${esc(cust.address)}</div>`:''}
+      ${cust&&cust.phone?`<div class="item-sub">📞 ${custPhHtml(cust.phone)}</div>`:''}${cust&&cust.address?`<div class="item-sub">📍 ${esc(cust.address)}</div>`:''}
       ${(j.notes&&!isComp(j))?`<div style="margin-top:8px;background:var(--amber-pale);border-left:3px solid var(--amber);border-radius:6px;padding:10px 12px;"><div style="font-size:11px;font-weight:700;color:#8A5A0F;">Note from office</div><div style="font-size:13.5px;color:#5C3D0F;margin-top:2px;">${esc(j.notes)}</div></div>`:''}
       ${mediaHtml(j.id)}
       <div class="card-actions" style="margin-top:10px;">
@@ -5184,7 +5188,7 @@ function jobCardCompact(j){
       </div></div>`;
   } else {
     more=`<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
-      ${cust&&cust.phone?`<div class="item-sub">📞 <a href="tel:${esc(cust.phone)}" style="color:var(--teal);">${esc(cust.phone)}</a></div>`:''}${cust&&cust.address?`<div class="item-sub">📍 ${esc(cust.address)}</div>`:''}
+      ${cust&&cust.phone?`<div class="item-sub">📞 ${custPhHtml(cust.phone)}</div>`:''}${cust&&cust.address?`<div class="item-sub">📍 ${esc(cust.address)}</div>`:''}
       ${j.notes?`<div class="item-sub">📝 ${esc(j.notes)}</div>`:''}${mediaHtml(j.id)}
       <div class="card-actions" style="margin-top:10px;">${j.status==='done'?`<button class="mini-btn primary" data-act="invoice" data-id="${j.id}">🧾 Bill</button><button class="mini-btn" data-act="billpdf" data-id="${j.id}">📄 PDF</button>`:''}${STATE.session.role==='admin'?`<button class="mini-btn danger" data-act="deljob" data-id="${j.id}">Delete</button>`:''}</div></div>`;
     more=''; 
@@ -5754,7 +5758,7 @@ function custCardX(c){
   const quick=`${c.phone?`<a class="mini-btn" style="text-decoration:none;" href="tel:${esc(c.phone)}">📞 Call</a>`:''}${STATE.session.role==='technician'?`${navU?`<a class="mini-btn" style="text-decoration:none;" target="_blank" rel="noopener" href="${esc(navU)}">🧭 Navigate</a>`:''}`:''}${STATE.session.role!=='technician'?`<button class="mini-btn" data-act="newjobfor" data-id="${c.id}">➕ Job Banao</button>`:''}${canNewAmc(c)?`<button class="mini-btn primary" data-act="newamc" data-id="${c.id}">🆕 Naya AMC</button>`:''}${(c.type!=='amc'&&STATE.session.role!=='technician'&&amcTwinOf(c))?`<button class="mini-btn" style="background:#fff4d6;border-color:#e0b100;" data-v9="nmone" data-id="${c.id}">🔗 AMC profile mili — Jodo (${TWIN_TIER_TXT[amcTwinTier(c)]||''})</button>`:''}${twinPickHtml(c)}`;
   const navBtnX=navU?`<a class="mini-btn" style="text-decoration:none;" target="_blank" rel="noopener" href="${esc(navU)}">🧭 Navigate</a>`:'', pdfBtnX=(c.type==='amc'&&STATE.session.role!=='technician')?`<button class="mini-btn" data-act="amcpdf" data-id="${c.id}">📄 AMC PDF</button><button class="mini-btn" data-act="amcpdfsend" data-id="${c.id}">📲 AMC PDF bhejo</button>`:'';
   const more=`<div class="item-sub">📍 ${esc(c.address||'no address')}${c.pincode?' - '+esc(c.pincode):''}${c.pin?' · <span style="color:#1e8e5a;font-weight:600;">✅ Pin saved</span>':''}</div>${c.type==='amc'&&c.brand?`<div class="item-sub">❄️ ${esc(c.brand)} ${esc(c.model||'')}</div>`:''}${c.installDate?`<div class="item-sub">🛠 Install: ${fmtDate(c.installDate)}${c.leadTelecaller?' · 📞 '+esc(c.leadTelecaller):''}</div>`:(c.leadTelecaller?`<div class="item-sub">📞 Telecaller: ${esc(c.leadTelecaller)}</div>`:'')}${c.amcHistory&&c.amcHistory.length>1?`<div class="item-sub">🔁 ${c.amcHistory.length-1} baar renewal</div>`:''}
-    <div class="card-actions" style="margin-top:8px;">${c.phone?`<a class="mini-btn" style="text-decoration:none;" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(custWaMsg(c))}">💬 WhatsApp</a>`:''}<button class="mini-btn primary" data-act="service" data-id="${c.id}">Service ho gaya</button>${STATE.session.role!=='technician'?navBtnX:''}${pdfBtnX}<button class="mini-btn" data-v9="cpin" data-id="${c.id}">📍 ${c.pin?'Pin update':'Pin save'}</button><button class="mini-btn" data-v9="cshare" data-id="${c.id}">📤 Share</button>${STATE.session.role==='admin'?`<button class="mini-btn danger" data-act="delcust" data-id="${c.id}">Delete</button>`:''}</div>`;
+    <div class="card-actions" style="margin-top:8px;">${c.phone&&!techMaskOn()?`<a class="mini-btn" style="text-decoration:none;" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(custWaMsg(c))}">💬 WhatsApp</a>`:''}<button class="mini-btn primary" data-act="service" data-id="${c.id}">Service ho gaya</button>${STATE.session.role!=='technician'?navBtnX:''}${pdfBtnX}<button class="mini-btn" data-v9="cpin" data-id="${c.id}">📍 ${c.pin?'Pin update':'Pin save'}</button><button class="mini-btn" data-v9="cshare" data-id="${c.id}">📤 Share</button>${STATE.session.role==='admin'?`<button class="mini-btn danger" data-act="delcust" data-id="${c.id}">Delete</button>`:''}</div>`;
   return xCard('cu:'+c.id,head,quick,more);
 }
 
@@ -6404,6 +6408,10 @@ function renderSettings(){
         <div class="field"><label>Payment link (https://rzp.io/l/… )</label><input id="pc_link" placeholder="https://rzp.io/l/aapka-link" value="${esc((b&&b.payLink)||'')}"></div>
         <div class="field"><label>Apna domain (sirf yaad ke liye, jaise app.superaircool.in)</label><input id="pc_domain" placeholder="app.example.in" value="${esc((b&&b.domain)||'')}"></div>
         <div class="card-actions"><button class="mini-btn primary" data-act="paycfgsave">💾 Save</button></div></div>
+      <div class="section-title" style="margin-top:14px;">🔒 Technician ko customer ka number na dikhao</div>
+      <div class="card"><div class="item-sub" style="margin-bottom:8px;">Jis technician / helper ko tick karoge, use app me customer ka number <b>98xxxxxx10</b> dikhega, par <b>📞 Call</b> button chalega (wo seedha call kar sakta hai). WhatsApp button usse chhup jaayega. Jinko tick nahi, unhe sab pehle jaisa. <br><span class="dim">Dhyan: phone ke dialer / call history me number phir bhi dikh sakta hai — ye sirf app me chhupata hai.</span></div>
+        ${(STATE.staff||[]).filter(x=>x.role==='technician'||x.role==='helper').map(x=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;"><input type="checkbox" class="mk_t" data-id="${esc(x.id)}" ${(((b&&b.maskTechIds)||[]).indexOf(x.id)>-1)?'checked':''}> ${esc(x.name||'')} <span class="dim">(${x.role==='helper'?'Helper':'Technician'})</span></label>`).join('')||'<div class="item-sub">Abhi koi technician / helper nahi hai.</div>'}
+        <div class="card-actions" style="margin-top:8px;"><button class="mini-btn primary" data-act="maskcfgsave">💾 Save</button></div></div></div>
     `;
   }
   return `
@@ -6900,6 +6908,7 @@ function bindShellEvents(){
     else if(act==='clmore'){ STATE.clShown=(STATE.clShown||40)+40; render(); }
     else if(act==='remautoopen'){ STATE.remAutoOpen=!STATE.remAutoOpen; render(); }
     else if(act==='remcfgsave'){ await remCfgSave(); }
+    else if(act==='maskcfgsave'){ const ids=Array.from(document.querySelectorAll('.mk_t:checked')).map(e=>e.getAttribute('data-id')); STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{maskTechIds:ids}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'✅ Save ho gaya'); render(); }
     else if(act==='paycfgsave'){ const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():''; }, lk=g('pc_link'); if(lk&&!/^https:\/\//i.test(lk)){ showToast('Link https:// se shuru hona chahiye'); return; } STATE.businessInfo=Object.assign({},STATE.businessInfo||{},{payLink:lk,domain:g('pc_domain')}); const ok=await saveKey(SKEY.BUSINESS,STATE.businessInfo); showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'✅ Save ho gaya'); render(); }
     else if(act==='remapisend'){ await remApiSend(); }
     else if(act==='remstage'){ const k=el.dataset.k; STATE.remPer=k==='pre'?'week':k==='due'?'today':'lateall'; STATE.remFilter='all'; STATE.remShown=50; STATE.remSel={}; remStageList(k).forEach(c=>{ STATE.remSel[c.id]=true; }); STATE.remBulkOpen=true; STATE.waDone={}; render(); showToast('Select ho gaye — neeche Bulk Message se WhatsApp / Email bhejein'); }
@@ -7983,7 +7992,7 @@ document.addEventListener('click',async ev=>{ const el=ev.target.closest&&ev.tar
   else if(a==='leadremsave'){ const l=(STATE.leads||[]).find(x=>x.id===id), txt=val('v9_lrt').trim(); if(!l) return; if(!txt){ showToast('Remark likhein'); return; }
     l.remarks=(l.remarks||[]).concat(fmtDate(val('v9_lrd')||todayStr())+': '+txt+' — '+((STATE.session&&STATE.session.name)||'')); l.updAt=Date.now();
     const ok=await saveKey(SKEY.LEADS,STATE.leads); if(ok!==false){ showToast('📝 Remark save ho gaya'); activeModal={type:'leadRem',data:{id}}; render(); } }
-  else if(/^adv(list|open|add|save|settle|del)$/.test(a)){ await advAct(a,el,val); }
+  else if(/^adv(list|open|add|save|settle|del|sal|salm|salsave)$/.test(a)){ await advAct(a,el,val); }
   else if(a==='idprint'){ const s=STATE.staff.find(x=>x.id===id); if(s) idPrint(s); }
   else if(a==='idwa'){ const s=STATE.staff.find(x=>x.id===id), n=val('v9_idwa').replace(/\D/g,''); if(!s) return; if(n.length!==10){ showToast('Customer ka 10 digit number likhein'); return; } const txt='Namaste, '+(bizCfg().name||'Super Air Cool')+' ki taraf se '+s.name+' ('+ID_ROLE[s.role]+', ID '+s.idNo+') aapke yahan aa rahe hain. Pehchan verify karein: '+verifyUrl(s); window.open('https://wa.me/91'+n+'?text='+encodeURIComponent(txt),'_blank'); }
   }catch(e){ console.error('v9 act',a,e); showToast('Error: '+(e&&e.message||e)); }
@@ -8008,6 +8017,7 @@ function v9ModalHtml(){
   if(t==='matUse'||t==='matRep') return matModalHtml(t,d);
   if(t==='custShare') return custShareHtml(d);
   if(t==='advAdd'||t==='advList') return advModalHtml(t,d);
+  if(t==='salary') return salaryHtml(d);
   return null;
 }
 function v9PostRender(){
@@ -8254,9 +8264,51 @@ function advModalHtml(t,d){
   return `<div class="modal-head"><h3>💸 Advance — ${esc(nm)}</h3><button class="close-x" id="modalClose">×</button></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"><div class="card" style="margin:0;"><div class="item-sub" style="margin:0;">💰 Salary baaki</div><div class="item-name">${rupee(sal)}</div></div><div class="card" style="margin:0;"><div class="item-sub" style="margin:0;">🚗 Travel baaki</div><div class="item-name">${rupee(trv)}</div></div></div>
   ${can?`<button class="primary-btn" data-v9="advadd" data-id="${esc(sid)}" style="margin-bottom:8px;">+ Advance do</button>`:''}
+  ${STATE.session.role==='admin'?`<button class="mini-btn" data-v9="advsal" style="margin-bottom:8px;">📒 Salary sheet (mahine ka hisaab)</button>`:''}
   ${L.length?L.map(x=>`<div class="card" style="margin:0 0 6px;${x.settled?'opacity:.55;':''}"><div class="row-between"><div class="item-sub">${sid?'':'<b>'+esc(x.name)+'</b> · '}${ADV_L[x.type]||x.type}</div><div class="item-name" style="font-size:15px;">${rupee(x.amount)}</div></div>
     <div class="item-sub" style="opacity:.8;">${fmtDate(x.date)}${x.note?' · '+esc(x.note):''}${x.settled?' · ✅ hisaab ho gaya':''}</div>
     ${can?`<div class="card-actions" style="margin-top:6px;"><button class="mini-btn" data-v9="advsettle" data-id="${esc(x.id)}">${x.settled?'↩ Wapas baaki':'✅ Hisaab ho gaya'}</button>${STATE.session.role==='admin'?`<button class="mini-btn" style="color:#c0392b;" data-v9="advdel" data-id="${esc(x.id)}">🗑</button>`:''}</div>`:''}</div>`).join(''):`<div class="empty">Koi advance record nahi</div>`}`;
+}
+
+/* ===== v9.9.84 Salary sheet (admin) ===== */
+const SAL_KEY='st_salary';
+const SAL_DEF=()=>({base:{},workDays:26,start:'09:30',grace:10});
+async function salLoad(){ try{ const v=await loadKey(SAL_KEY,{})||{}; const D=SAL_DEF(); STATE.sal={base:v.base||{},workDays:Number(v.workDays)||D.workDays,start:/^\d{1,2}:\d{2}$/.test(v.start||'')?v.start:D.start,grace:v.grace!=null&&!isNaN(Number(v.grace))?Number(v.grace):D.grace}; }catch(e){ STATE.sal=STATE.sal||SAL_DEF(); } }
+function salRows(ym){
+  const S=STATE.sal||SAL_DEF(), [sh,sm]=S.start.split(':').map(Number), st0=sh*60+sm, lim=st0+S.grace, cur=todayStr().slice(0,7);
+  const advs=((STATE.adv&&STATE.adv.list)||[]).filter(x=>x.type==='salary'&&String(x.date).slice(0,7)===ym);
+  let R=[]; try{ R=moneyRows().filter(r=>r.cat==='amcnew'&&r.amount&&String(r.date).slice(0,7)===ym); }catch(e){}
+  const jobs=(STATE.jobs||[]).filter(j=>j.status==='done'&&j.extra&&j.extra.status==='confirmed'&&(j.completedAt?ymd(new Date(j.completedAt)):(j.date||'')).slice(0,7)===ym);
+  return (STATE.staff||[]).filter(x=>x.role!=='admin').map(x=>{
+    const rec=STATE.attendance[x.id]||{}, days=Object.keys(rec).filter(d=>d.slice(0,7)===ym);
+    let late=0,lateMin=0; days.forEach(d=>{ const t=Number(rec[d]); if(!t) return; const dt=new Date(t), m=dt.getHours()*60+dt.getMinutes(); if(m>lim){ late++; lateMin+=m-st0; } });
+    const base=Number(S.base[x.id])||0, per=base/S.workDays, absent=ym<cur?Math.max(0,S.workDays-days.length):0, cut=Math.round(absent*per);
+    const adv=advSum(advs.filter(a=>a.staffId===x.id));
+    const nm=String(x.name||'').trim().toLowerCase(); const tAmt=R.filter(r=>nm&&String(r.teli||'').trim().toLowerCase()===nm).reduce((a,r)=>a+r.amount,0);
+    const incT=tAmt?incFor(ym,tAmt):0, incX=jobs.filter(j=>j.assignedTo===x.id).reduce((a,j)=>a+Math.round((Number(j.extra.amount)||0)*0.05),0);
+    return {x,base,present:days.length,absent,cut,late,lateMin,adv,incT,incX,net:base-cut-adv+incT+incX};
+  });
+}
+function salaryHtml(d){
+  const ym=d.ym||todayStr().slice(0,7), S=STATE.sal||SAL_DEF(), rows=salRows(ym), cur=todayStr().slice(0,7);
+  const tot=rows.reduce((a,r)=>a+r.net,0);
+  return `<div class="modal-head"><h3>📒 Salary sheet</h3><button class="close-x" id="modalClose">×</button></div>
+  <div class="row-between" style="margin-bottom:8px;"><button class="mini-btn" data-v9="advsalm" data-d="-1">‹</button><div class="item-name">${monthLabel(ym)}</div><button class="mini-btn" data-v9="advsalm" data-d="1" ${ym>=cur?'disabled':''}>›</button></div>
+  ${ym===cur?'<div class="item-sub" style="margin-bottom:8px;">Mahina chal raha hai: absent ki katauti mahina khatam hone par judegi. Neeche ka net abhi tak ka hai.</div>':''}
+  <div class="card" style="background:var(--sky-pale);margin-bottom:8px;"><div class="item-sub" style="margin:0;">Kul dena (sab staff ka net)</div><div class="item-name" style="font-size:22px;">${rupee(tot)}</div></div>
+  <details style="margin-bottom:8px;"><summary class="item-sub" style="cursor:pointer;">⚙️ Tankhwah aur niyam badlein</summary>
+    <div class="item-sub" style="margin:6px 0;">Har staff ki mahine ki tankhwah:</div>
+    ${rows.map(r=>`<div class="row-between" style="margin-bottom:4px;"><div class="item-sub" style="margin:0;">${esc(r.x.name)}</div><input type="number" inputmode="numeric" id="sal_b_${esc(r.x.id)}" value="${r.base||''}" placeholder="₹" style="width:110px;"></div>`).join('')}
+    <div class="item-sub" style="margin:8px 0 4px;">Niyam:</div>
+    <div class="row-between" style="margin-bottom:4px;"><div class="item-sub" style="margin:0;">Mahine ke kaam ke din</div><input type="number" id="sal_wd" value="${S.workDays}" style="width:70px;"></div>
+    <div class="row-between" style="margin-bottom:4px;"><div class="item-sub" style="margin:0;">Duty shuru (HH:MM)</div><input type="text" id="sal_st" value="${esc(S.start)}" style="width:70px;"></div>
+    <div class="row-between" style="margin-bottom:4px;"><div class="item-sub" style="margin:0;">Late maaf (minute)</div><input type="number" id="sal_gr" value="${S.grace}" style="width:70px;"></div>
+    <button class="primary-btn" data-v9="advsalsave" style="margin-top:6px;">💾 Save</button></details>
+  ${rows.map(r=>`<div class="card" style="margin:0 0 6px;"><div class="row-between"><div class="item-name">${esc(r.x.name)} <span class="item-sub" style="display:inline;">${esc(r.x.role||'')}</span></div><div class="item-name" style="color:var(--green);">${rupee(r.net)}</div></div>
+    <div class="item-sub" style="margin-top:4px;">📅 Hazir <b>${r.present}</b>${ym<cur?` · Absent <b>${r.absent}</b>`:''} · ⏰ Late <b>${r.late}</b> baar${r.late?` (kul ${r.lateMin} min)`:''}</div>
+    <div class="item-sub" style="margin:2px 0 0;">Tankhwah <b>${rupee(r.base)}</b>${r.cut?` − Absent katauti <b>${rupee(r.cut)}</b>`:''}${r.adv?` − Advance <b>${rupee(r.adv)}</b>`:''}${r.incT?` + Telecaller incentive <b>${rupee(r.incT)}</b>`:''}${r.incX?` + Extra kaam 5% <b>${rupee(r.incX)}</b>`:''}</div>
+    ${r.base?'':'<div class="item-sub" style="color:#c0392b;margin:2px 0 0;">Tankhwah daali nahi — upar ⚙️ se daalein</div>'}</div>`).join('')||'<div class="empty">Koi staff nahi</div>'}
+  <div class="item-sub" style="margin-top:8px;">Hisaab: tankhwah − (absent × tankhwah/kaam ke din) − salary advance + incentive. Leave ki alag manzoori abhi absent me gini jaati hai.</div>`;
 }
 async function advAct(a,el,val){
   const id=el.dataset.id;
@@ -8271,6 +8323,9 @@ async function advAct(a,el,val){
     const ok=await advMutate(c=>{ c.list.push({id:uid(),staffId:sid,name:st.name,type,amount:amt,date,note,by:STATE.session.name,at:Date.now(),settled:false}); });
     if(ok){ activeModal={type:'advList',data:{id:sid}}; showToast('Advance save ho gaya'); render(); }
   }
+  else if(a==='advsal'){ if(STATE.session.role!=='admin') return; await salLoad(); await advLoad(true); activeModal={type:'salary',data:{ym:todayStr().slice(0,7)}}; render(); }
+  else if(a==='advsalm'){ const ym=(activeModal&&activeModal.data&&activeModal.data.ym)||todayStr().slice(0,7); let [y,m]=ym.split('-').map(Number); m+=Number(el.dataset.d)||0; if(m<1){m=12;y--;} if(m>12){m=1;y++;} const nx=y+'-'+String(m).padStart(2,'0'); if(nx>todayStr().slice(0,7)) return; activeModal={type:'salary',data:{ym:nx}}; render(); }
+  else if(a==='advsalsave'){ if(STATE.session.role!=='admin') return; const S=STATE.sal||SAL_DEF(), base={}; (STATE.staff||[]).filter(x=>x.role!=='admin').forEach(x=>{ const e=document.getElementById('sal_b_'+x.id); if(e){ const v=Math.max(0,Number(e.value)||0); if(v) base[x.id]=v; } }); const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():''; }; const wd=Math.min(31,Math.max(20,Number(g('sal_wd'))||26)), stt=/^\d{1,2}:\d{2}$/.test(g('sal_st'))?g('sal_st'):'09:30', gr=Math.max(0,Number(g('sal_gr'))||0); STATE.sal={base,workDays:wd,start:stt,grace:gr}; const ok=await saveKey(SAL_KEY,STATE.sal); showToast(ok===false?'⚠️ Save nahi hua — internet check karein':'✅ Save ho gaya'); render(); }
   else if(a==='advsettle'){ if(!advCan()) return; const ok=await advMutate(c=>{ const x=c.list.find(y=>y.id===id); if(!x) return false; x.settled=!x.settled; x.settledAt=x.settled?Date.now():0; }); if(ok) render(); }
   else if(a==='advdel'){ if(STATE.session.role!=='admin'||!confirm('Ye advance record hata dein?')) return; const ok=await advMutate(c=>{ const n=c.list.length; c.list=c.list.filter(y=>y.id!==id); if(c.list.length===n) return false; }); if(ok) render(); }
 }
