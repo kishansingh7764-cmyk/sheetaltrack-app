@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.87">
+<meta name="st-build" content="9.9.88">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.87';
+const APP_BUILD='9.9.88';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -3160,7 +3160,7 @@ function invCalc(items){
 function invTotals(inv){
   const K=invCalc(inv.items||[]), sub=K.total, ed0=inv.extraDisc||{}; let ed=ed0.type==='pct'?Math.round(sub*(Number(ed0.val)||0))/100:(Number(ed0.val)||0); ed=Math.max(0,Math.min(sub,Math.round(ed*100)/100));
   const after=Math.round((sub-ed)*100)/100, g=inv.gst||{}, gstAmt=g.on?Math.round(after*(Number(g.pct)||0))/100:0, grand=Math.round((after+gstAmt)*100)/100;
-  return {K,sub,ed,after,gstAmt,gstPct:g.on?(Number(g.pct)||0):0,grand};
+  return {K,sub,ed,after,gstAmt,gstPct:g.on?(Number(g.pct)||0):0,grand,itemDisc:K.disc,gross:Math.round((sub+K.disc)*100)/100,discAll:Math.round((K.disc+ed)*100)/100};
 }
 function invMoney(n){ return Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}); }
 function invoiceDocHtml(j,c,inv,sig,techSig,tech){
@@ -3187,7 +3187,7 @@ function invoiceDocHtml(j,c,inv,sig,techSig,tech){
   <div class="bt">BILL TO</div><div class="nm">${esc(c?c.name:'—')}</div><div>${esc(c?(c.address||''):'')}</div>${c&&c.phone?`<div>Mobile: &nbsp;${esc(c.phone)}</div>`:''}${c&&c.email?`<div>Email: &nbsp;${esc(c.email)}</div>`:''}
   <table><tr><th>ITEMS/SERVICES</th><th class="r">QTY.</th><th class="r">RATE</th><th class="r">DISC.</th><th class="r">AMOUNT</th></tr>${rowsH}<tr class="fill"><td colspan="5"></td></tr>
   <tr class="sub"><td>SUBTOTAL</td><td class="r">${K.qty}</td><td></td><td class="r">₹ ${K.disc.toLocaleString('en-IN')}</td><td class="r">₹ ${K.total.toLocaleString('en-IN')}</td></tr></table>
-  <div class="ft"><div class="tc"><b>TERMS AND CONDITIONS</b><br>${esc(terms)}</div><div class="tt">${(T.ed>0||T.gstAmt>0)?`<div class="tot" style="font-weight:400;border-bottom:0;"><span>Subtotal</span><span>₹ ${invMoney(T.sub)}</span></div>${T.ed>0?`<div class="tot" style="font-weight:400;border:0;"><span>Discount${inv.extraDisc&&inv.extraDisc.type==='pct'?' ('+inv.extraDisc.val+'%)':''}</span><span>− ₹ ${invMoney(T.ed)}</span></div>`:''}${T.gstAmt>0?`<div class="tot" style="font-weight:400;border:0;"><span>GST (${T.gstPct}%)</span><span>₹ ${invMoney(T.gstAmt)}</span></div>`:''}`:''}<div class="tot"><span>Total Amount</span><span>₹ ${invMoney(T.grand)}</span></div><div class="words">Total Amount (in words)<div>${numToWordsIN(Math.round(T.grand))}</div></div></div></div>
+  <div class="ft"><div class="tc"><b>TERMS AND CONDITIONS</b><br>${esc(terms)}</div><div class="tt">${(T.discAll>0||T.gstAmt>0)?`<div class="tot" style="font-weight:400;border-bottom:0;"><span>Subtotal</span><span>₹ ${invMoney(T.gross)}</span></div>${T.discAll>0?`<div class="tot" style="font-weight:400;border:0;"><span>Discount${(T.itemDisc<=0&&inv.extraDisc&&inv.extraDisc.type==='pct')?' ('+inv.extraDisc.val+'%)':''}</span><span>− ₹ ${invMoney(T.discAll)}</span></div>`:''}${T.gstAmt>0?`<div class="tot" style="font-weight:400;border:0;"><span>GST (${T.gstPct}%)</span><span>₹ ${invMoney(T.gstAmt)}</span></div>`:''}`:''}<div class="tot"><span>Total Amount</span><span>₹ ${invMoney(T.grand)}</span></div><div class="words">Total Amount (in words)<div>${numToWordsIN(Math.round(T.grand))}</div></div></div></div>
   ${b.upi?`<div style="margin-top:14px;font-size:13px;"><b>Pay via UPI:</b> ${esc(b.upi)}</div>`:''}
   <div class="sgs">${sig?`<div><img src="${sig}"><div class="muted">Customer Signature</div></div>`:'<span></span>'}${techSig?`<div><img src="${techSig}"><div class="muted">Technician Signature${tech?' ('+esc(tech.name)+')':''}</div></div>`:'<span></span>'}</div>
   <div class="sg">${b.signature?`<img src="${b.signature}"><br>`:'<br><br>'}<b>AUTHORISED SIGNATORY FOR</b><br>${esc(b.name||'Super Air Cool')}</div>
@@ -3278,7 +3278,7 @@ function billMakeInner(d){
 }
 function billHistLine(j){
   const inv=j.invoice, T=invTotals(inv), tech=STATE.session.role==='technician';
-  return `<div style="margin-top:8px;padding:8px 10px;background:var(--sky-pale);border-radius:10px;"><div class="item-sub" style="font-weight:700;margin:0 0 4px;">🧾 Bill #${esc(inv.no||'')}${tech?'':' · ₹'+invMoney(T.grand)}${inv.sentLog&&inv.sentLog.length?' · ✅ bheja gaya':''}${(()=>{ const t=(STATE.staff||[]).find(x=>x.id===inv.techId); return (t?' · 🧑‍🔧 '+esc(t.name):'')+(inv.date?' · '+fmtDate(inv.date):''); })()}</div>${inv.items.map(it=>`<div class="item-sub" style="margin:0;">• ${esc(it.name)} — ${it.qty} × ${tech?'':'₹'+invMoney(it.rate)}${tech?'':' = ₹'+invMoney(it.qty*it.rate-(it.disc||0))}</div>`).join('')}${tech?'':`${T.ed>0?`<div class="item-sub" style="margin:2px 0 0;">Discount − ₹${invMoney(T.ed)}</div>`:''}${T.gstAmt>0?`<div class="item-sub" style="margin:0;">GST (${T.gstPct}%) ₹${invMoney(T.gstAmt)}</div>`:''}`}</div>`;
+  return `<div style="margin-top:8px;padding:8px 10px;background:var(--sky-pale);border-radius:10px;"><div class="item-sub" style="font-weight:700;margin:0 0 4px;">🧾 Bill #${esc(inv.no||'')}${tech?'':' · ₹'+invMoney(T.grand)}${inv.sentLog&&inv.sentLog.length?' · ✅ bheja gaya':''}${(()=>{ const t=(STATE.staff||[]).find(x=>x.id===inv.techId); return (t?' · 🧑‍🔧 '+esc(t.name):'')+(inv.date?' · '+fmtDate(inv.date):''); })()}</div>${inv.items.map(it=>`<div class="item-sub" style="margin:0;">• ${esc(it.name)} — ${it.qty} × ${tech?'':'₹'+invMoney(it.rate)}${tech?'':' = ₹'+invMoney(it.qty*it.rate-(it.disc||0))}</div>`).join('')}${tech?'':`${T.discAll>0?`<div class="item-sub" style="margin:2px 0 0;">Discount − ₹${invMoney(T.discAll)}</div>`:''}${T.gstAmt>0?`<div class="item-sub" style="margin:0;">GST (${T.gstPct}%) ₹${invMoney(T.gstAmt)}</div>`:''}`}</div>`;
 }
 function blRowHtml(i,it){ it=it||{};
   return `<div class="card" style="padding:8px;margin-bottom:6px;" data-blrow="${i}"><div class="field" style="margin:0 0 4px;"><input id="bl_n${i}" list="invNames" autocomplete="off" placeholder="Part / kaam ka naam (jaise Gas refill)" value="${esc(it.name||'')}"></div><div style="display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:6px;align-items:center;"><input id="bl_q${i}" type="number" min="0" step="any" inputmode="decimal" placeholder="Qty" value="${it.qty===undefined||it.qty===''?'':it.qty}"><input id="bl_r${i}" type="number" min="0" step="any" inputmode="decimal" placeholder="Rate ₹" value="${it.rate===undefined||it.rate===''||it.rate===0?'':it.rate}"><div class="item-sub" id="bl_a${i}" style="text-align:right;margin:0;">₹ 0</div></div></div>`;
@@ -3341,8 +3341,8 @@ function invBillText(j,c,inv){
   const L=['*'+(b.name||'Super Air Cool')+'*',(inv.kind==='quotation'?'Quotation No. ':'Invoice No. ')+inv.no+' · '+fmtDMY(inv.date),'','Customer: '+(bt.name||(c&&c.name)||'')];
   inv.items.forEach((it,i)=>L.push((i+1)+') '+it.name+' — '+it.qty+' × ₹'+invMoney(it.rate)+' = ₹'+invMoney(it.qty*it.rate-(it.disc||0))));
   L.push('');
-  if(T.ed>0||T.gstAmt>0) L.push('Subtotal: ₹'+invMoney(T.sub));
-  if(T.ed>0) L.push('Discount: − ₹'+invMoney(T.ed));
+  if(T.discAll>0||T.gstAmt>0) L.push('Subtotal: ₹'+invMoney(T.gross));
+  if(T.discAll>0) L.push('Discount: − ₹'+invMoney(T.discAll));
   if(T.gstAmt>0) L.push('GST ('+T.gstPct+'%): ₹'+invMoney(T.gstAmt));
   L.push('*Total: ₹'+invMoney(T.grand)+'*');
   if(b.phone) L.push('','Sampark: '+b.phone);
@@ -3396,7 +3396,7 @@ async function shareBill(jobId,how){
 function billSendInner(d){
   const j=STATE.jobs.find(x=>x.id===d.id)||{}, c=STATE.customers.find(x=>x.id===j.customerId)||{}, inv=j.invoice||{items:[]}, bt=inv.billTo||{}, T=invTotals(inv);
   return `<div class="modal-head"><h3>${inv.kind==='quotation'?'📄 Quotation Taiyaar':'🧾 Bill Taiyaar'}</h3><button class="close-x" id="modalClose">×</button></div>
-    <div class="card" style="background:var(--sky-pale);"><div class="item-name">${esc(bt.name||c.name||'Customer')}</div><div class="item-sub">Bill #${esc(inv.no||'')} · ${inv.items.length} item${T.ed>0?' · Discount ₹'+invMoney(T.ed):''}${T.gstAmt>0?' · GST ₹'+invMoney(T.gstAmt):''}</div><div class="item-name" style="margin-top:4px;">Total ₹${invMoney(T.grand)}</div></div>
+    <div class="card" style="background:var(--sky-pale);"><div class="item-name">${esc(bt.name||c.name||'Customer')}</div><div class="item-sub">Bill #${esc(inv.no||'')} · ${inv.items.length} item${T.discAll>0?' · Discount ₹'+invMoney(T.discAll):''}${T.gstAmt>0?' · GST ₹'+invMoney(T.gstAmt):''}</div><div class="item-name" style="margin-top:4px;">Total ₹${invMoney(T.grand)}</div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;"><div><label style="font-size:11px;">WhatsApp / Mobile</label><input id="bs_phone" inputmode="numeric" value="${esc(bt.phone||c.phone||'')}" placeholder="10 digit"></div><div><label style="font-size:11px;">Email</label><input id="bs_email" type="email" value="${esc(bt.email||c.email||'')}" placeholder="email"></div></div>
     <button class="primary-btn" id="bsWa" style="background:#1faa59;">📲 WhatsApp par bhejo</button>
     <button class="primary-btn" id="bsMail" style="margin-top:8px;">📧 Email par bhejo</button>
@@ -3411,16 +3411,36 @@ function invoiceModalInner(d){
     <div class="field"><label>Type</label><select id="f_invKind"><option value="invoice" ${inv.kind!=='quotation'?'selected':''}>Invoice</option><option value="quotation" ${inv.kind==='quotation'?'selected':''}>Quotation</option></select></div>
     ${items.slice(0,6).map((it,i)=>`<div class="card" style="padding:8px;"><div class="field" style="margin:0 0 4px;"><label style="font-size:11px;">Item ${i+1}</label><input id="f_in${i}" value="${esc(it.name||'')}" placeholder="Kaam / saaman ka naam"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;"><input id="f_iq${i}" type="number" min="0" step="any" value="${it.qty===''?'':it.qty}" placeholder="Qty"><input id="f_iu${i}" value="${esc(it.unit||'QTY')}" placeholder="Unit"><input id="f_ir${i}" type="number" min="0" step="any" value="${it.rate===''?'':it.rate}" placeholder="Rate ₹"><input id="f_id${i}" type="number" min="0" step="any" value="${it.disc===''?'':it.disc}" placeholder="Disc ₹"></div></div>`).join('')}
+    <div data-invedit="1" style="margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--sky-pale);">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;"><select id="f_idt"><option value="amt" ${(inv.extraDisc||{}).type!=='pct'?'selected':''}>Extra Discount ₹</option><option value="pct" ${(inv.extraDisc||{}).type==='pct'?'selected':''}>Extra Discount %</option></select><input id="f_idv" type="number" min="0" step="any" inputmode="decimal" placeholder="Discount (optional)" value="${(inv.extraDisc||{}).val||''}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;align-items:center;"><label class="item-sub" style="display:flex;gap:8px;align-items:center;margin:0;"><input type="checkbox" id="f_igst" style="width:18px;height:18px;" ${(inv.gst||{}).on?'checked':''}> GST lagana hai</label><select id="f_igp" ${(inv.gst||{}).on?'':'disabled'}>${[5,12,18,28].map(x=>`<option ${Number((inv.gst||{}).pct||18)===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div id="invSum" class="card" style="margin:0;padding:10px;">${invEditSumHtml(invEditCollect(inv,items))}</div>
+    </div>
     <label class="item-sub" style="display:flex;gap:8px;align-items:center;margin:8px 0;"><input type="checkbox" id="f_invSetAmt" style="width:18px;height:18px;"> Job ka amount bhi isi total par set karein (Kamai me yahi ginega)</label>
     <button class="primary-btn" id="modalSave">📄 Bill PDF Download Karein</button>`;
 }
+function invEditCollect(inv0,items0){
+  const gv=id=>{ const e=document.getElementById(id); return e?e.value:undefined; };
+  let items=[]; if(items0&&gv('f_in0')===undefined){ items=items0.filter(it=>it&&it.name).map(it=>({name:it.name,qty:Number(it.qty)||0,rate:Number(it.rate)||0,disc:Number(it.disc)||0})); }
+  else for(let i=0;i<6;i++){ if(!(gv('f_in'+i)||'').trim()) continue; items.push({name:gv('f_in'+i),qty:Number(gv('f_iq'+i))||0,rate:Number(gv('f_ir'+i))||0,disc:Number(gv('f_id'+i))||0}); }
+  const dv=gv('f_idv')===undefined?Number(((inv0||{}).extraDisc||{}).val)||0:Number(gv('f_idv'))||0, dt=gv('f_idt')||((inv0||{}).extraDisc||{}).type||'amt';
+  const gst=document.getElementById('f_igst')?{on:!!document.getElementById('f_igst').checked,pct:Number(gv('f_igp'))||18}:((inv0||{}).gst||{on:false,pct:18});
+  return {items,extraDisc:dv>0?{type:dt,val:dv}:null,gst};
+}
+function invEditSumHtml(o){
+  const T=invTotals(o), r=(a,b,x)=>`<div class="row-between"><div class="item-sub">${a}</div><div class="item-sub">${b}</div></div>`;
+  return r('Subtotal','₹ '+invMoney(T.gross))+(T.discAll>0?r('Discount','− ₹ '+invMoney(T.discAll)):'')+(T.gstAmt>0?r('GST ('+T.gstPct+'%)','₹ '+invMoney(T.gstAmt)):'')+`<div class="row-between" style="border-top:1px solid var(--border);margin-top:4px;padding-top:6px;"><div class="item-name" style="font-size:15px;">Total</div><div class="item-name" style="font-size:15px;">₹ ${invMoney(T.grand)}</div></div>`;
+}
+document.addEventListener('input',ev=>{ try{ const m=ev.target&&ev.target.closest&&ev.target.closest('.modal, #modalRoot, body'); if(!document.getElementById('invSum')) return; const id=ev.target.id||''; if(!/^f_(in|iq|ir|id|idt|idv|igst|igp)/.test(id)) return; const g=document.getElementById('f_igp'), c=document.getElementById('f_igst'); if(g&&c) g.disabled=!c.checked; document.getElementById('invSum').innerHTML=invEditSumHtml(invEditCollect(null,null)); }catch(e){} });
+document.addEventListener('change',ev=>{ const id=(ev.target&&ev.target.id)||''; if(/^f_(idt|igst|igp)$/.test(id)) ev.target.dispatchEvent(new Event('input',{bubbles:true})); });
 async function saveInvoiceFromModal(d){
   const j=STATE.jobs.find(x=>x.id===d.id); if(!j) return false;
   const items=[]; for(let i=0;i<6;i++){ const name=val('f_in'+i); if(!name) continue; const qty=Number(val('f_iq'+i))||0, rate=Number(val('f_ir'+i))||0, disc=Number(val('f_id'+i))||0;
     if(qty<=0){ showToast('Item '+(i+1)+': Qty daalein'); return false; } if(disc>qty*rate){ showToast('Item '+(i+1)+': Discount amount se zyada hai'); return false; }
     items.push({name,qty,unit:val('f_iu'+i)||'QTY',rate,disc}); }
   if(!items.length){ showToast('Kam se kam ek item likhein'); return false; }
-  j.invoice=Object.assign(j.invoice||{date:j.completedAt?ymd(new Date(j.completedAt)):todayStr()},{items}); const K={total:invTotals(j.invoice).grand};
+  const ex=invEditCollect(null,null); { const sub0=invTotals({items}).sub; if(ex.extraDisc&&ex.extraDisc.type==='pct'&&ex.extraDisc.val>100){ showToast('Discount 100% se zyada nahi ho sakta'); return false; } if(ex.extraDisc&&ex.extraDisc.type==='amt'&&ex.extraDisc.val>sub0){ showToast('Discount total se zyada hai'); return false; } }
+  j.invoice=Object.assign(j.invoice||{date:j.completedAt?ymd(new Date(j.completedAt)):todayStr()},{items,extraDisc:ex.extraDisc,gst:ex.gst}); const K={total:invTotals(j.invoice).grand};
   const set=document.getElementById('f_invSetAmt'); if(set&&set.checked&&K.total!==Number(j.amount)){ j.amount=K.total; j.history=(j.history||[]).concat({s:'amount',t:Date.now(),by:(STATE.session&&STATE.session.name)||'',why:'Bill total se amount '+rupee(K.total)}); }
   await generateInvoice(j.id, val('f_invKind')||'invoice'); return true;
 }
