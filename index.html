@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.89">
+<meta name="st-build" content="9.9.90">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.89';
+const APP_BUILD='9.9.90';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -1662,7 +1662,7 @@ function clTelHtml(){
     <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">${tc?esc((tcs.find(x=>x.id===tc)||{}).name||''):'Sab telecaller'} — ${perLbl}</div>
       <div class="stat-grid clgrid">${tile(calls,'📞 Calls','var(--teal)','calls')}${tile(mine.length,'Kul leads','','all')}${tile(mine.filter(open).length,'Call baaki','#b45309','baaki')}${tile(mine.filter(l=>open(l)&&leadCbDue(l)).length,'⏰ CB aaj / late','#c0392b','fu')}${tile(mine.filter(l=>open(l)&&leadCb(l)==='owncb').length,'↩️ Own CB','#0e7490','owncb')}${tile(sheetN,'Sheet calls','','sheetc')}${tile(MD.total,'Customer bane','var(--green)','conv')}${tile(MD.amc,'AMC','','cAmc')}${tile(MD.single,'Single','','cSingle')}${tile(MD.rep,'Repairing','#c0392b','cRep')}</div>
       <div class="row-between" style="margin-top:8px;"><div class="item-sub" style="margin:0;">${syncStamp()}</div><button class="mini-btn" data-act="crsync" style="flex:none;">🔄 Sync</button></div></div>
-    <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">Telecaller-wise (naam ya number dabao)</div><div style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;border-collapse:collapse;"><tr style="color:var(--muted);text-align:right;"><td style="text-align:left;">Naam</td><td>Leads</td><td>Baaki</td><td>Calls</td><td>Bane</td><td>F-up</td></tr>${trs.map(r=>`<tr data-clf-tc="${r.x.id}" style="border-top:1px solid var(--border);text-align:right;cursor:pointer;${tc===r.x.id?'background:var(--sky-pale);':''}"><td style="text-align:left;padding:7px 0;"><b>${esc(r.x.name)}</b></td><td data-clf-tcst="${r.x.id}|all" style="cursor:pointer;text-decoration:underline;">${r.n}</td><td data-clf-tcst="${r.x.id}|baaki" style="cursor:pointer;text-decoration:underline;">${r.baaki}</td><td data-clf-tcst="${r.x.id}|calls" style="cursor:pointer;text-decoration:underline;"><b>${r.calls}</b></td><td data-clf-tcst="${r.x.id}|conv" style="cursor:pointer;text-decoration:underline;">${r.bane}</td><td data-clf-tcst="${r.x.id}|fu" style="cursor:pointer;text-decoration:underline;color:${r.fu?'#c0392b':'inherit'}">${r.fu}</td></tr>`).join('')||'<tr><td>Koi telecaller nahi</td></tr>'}</table></div></div>
+    <div class="card"><div class="item-name" style="font-size:14px;margin-bottom:6px;">Telecaller-wise (naam ya number dabao) · <span style="color:var(--teal);">Calls: ${perLbl}</span></div><div style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;border-collapse:collapse;"><tr style="color:var(--muted);text-align:right;"><td style="text-align:left;">Naam</td><td>Leads</td><td>Baaki</td><td>Calls<br><span style="font-size:10px;">(${perLbl})</span></td><td>Bane</td><td>F-up</td></tr>${trs.map(r=>`<tr data-clf-tc="${r.x.id}" style="border-top:1px solid var(--border);text-align:right;cursor:pointer;${tc===r.x.id?'background:var(--sky-pale);':''}"><td style="text-align:left;padding:7px 0;"><b>${esc(r.x.name)}</b></td><td data-clf-tcst="${r.x.id}|all" style="cursor:pointer;text-decoration:underline;">${r.n}</td><td data-clf-tcst="${r.x.id}|baaki" style="cursor:pointer;text-decoration:underline;">${r.baaki}</td><td data-clf-tcst="${r.x.id}|calls" style="cursor:pointer;text-decoration:underline;"><b>${r.calls}</b></td><td data-clf-tcst="${r.x.id}|conv" style="cursor:pointer;text-decoration:underline;">${r.bane}</td><td data-clf-tcst="${r.x.id}|fu" style="cursor:pointer;text-decoration:underline;color:${r.fu?'#c0392b':'inherit'}">${r.fu}</td></tr>`).join('')||'<tr><td>Koi telecaller nahi</td></tr>'}</table></div></div>
     <div class="section-title" style="margin-top:14px;">Leads (${list.length})</div>${list.slice(0,shown).map(adminLeadCard).join('')||'<div class="card"><div class="item-sub">Is filter me koi lead nahi</div></div>'}${list.length>shown?`<button class="ghost-btn" data-act="clmore">+${list.length-shown} aur dikhao</button>`:''}
     <details style="margin-top:14px;"><summary class="item-name" style="cursor:pointer;">📋 Call Report (roz ki calls, poora)</summary>${callReportHtml(true)}</details>`; }
 function clDueHtml(){
