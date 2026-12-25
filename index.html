@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.92">
+<meta name="st-build" content="9.9.93">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.92';
+const APP_BUILD='9.9.93';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -4839,7 +4839,7 @@ function renderDashboard(){
       <div class="stat-card" data-navto="jobs" style="cursor:pointer;"><div class="stat-num">${STATE.jobs.length}</div><div class="stat-label">Total Jobs ›</div></div>
       <div class="stat-card" data-navto="map" style="cursor:pointer;"><div class="stat-num" style="color:var(--green)">${liveNow.length}/${techs.length}</div><div class="stat-label">Technicians Live ›</div></div>
       <div class="stat-card" data-navto="leads" style="cursor:pointer;"><div class="stat-num">${(STATE.leads||[]).filter(l=>!l.dismissed&&!l.called&&!l.convertedJobId).length}</div><div class="stat-label">Naye Leads ›</div></div>
-      <div class="stat-card" data-navto="calling" style="cursor:pointer;"><div class="stat-num">${(()=>{ try{ const d=new Date(); d.setHours(0,0,0,0); const r=callStats(d.getTime(),d.getTime()+864e5); return r.calls+r.later; }catch(e){ return 0; } })()}</div><div class="stat-label">Aaj ki Calls ›</div></div>
+      <div class="stat-card" data-navto="calling" style="cursor:pointer;"><div class="stat-num">${(()=>{ try{ const d=new Date(); d.setHours(0,0,0,0); const r=callStats(d.getTime(),d.getTime()+864e5); return r.calls; }catch(e){ return 0; } })()}</div><div class="stat-label">Aaj ki Calls ›</div></div>
     </div>
     ${STATE.session.role==='subadmin'?incCardHtml():''}
     ${attentionHtml(dueSoon)}
@@ -5750,7 +5750,7 @@ function dayBalanceHtml(){
   if(!STATE.session||STATE.session.role==='technician') return '';
   const t=todayStr(), t0=new Date(t+'T00:00:00').getTime(), t1=t0+864e5, inDay=x=>Number(x)>=t0&&Number(x)<t1;
   const J=(STATE.jobs||[]).filter(j=>j&&!j.deleted), L=STATE.leads||[];
-  let calls=0; try{ const _c=callStats(t0,t1); calls=_c.calls+_c.later; }catch(e){} J.forEach(j=>(j.history||[]).forEach(h=>{ if(h&&h.s==='call'&&inDay(h.t)) calls++; }));
+  let calls=0; try{ const _c=callStats(t0,t1); calls=_c.calls; }catch(e){} J.forEach(j=>(j.history||[]).forEach(h=>{ if(h&&h.s==='call'&&inDay(h.t)) calls++; }));
   const leadsOpen=L.filter(l=>!l.called&&!l.convertedJobId&&!l.dismissed&&!(l.followUpDate&&l.followUpDate>t)).length;
   const made=J.filter(j=>inDay(j.createdAt)).length, done=J.filter(j=>j.status==='done'&&inDay(j.completedAt)).length, open=J.filter(jobIsOpen);
   const todayOpen=open.filter(j=>j.date===t).length, over=open.filter(j=>j.date&&j.date<t), unas=open.filter(j=>!j.assignedTo).length;
