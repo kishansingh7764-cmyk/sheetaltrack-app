@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, interactive-widget=resizes-content">
 <title>SheetalTrack</title>
-<meta name="st-build" content="9.9.90">
+<meta name="st-build" content="9.9.92">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A343F">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -404,7 +404,7 @@ body .stat-grid.clgrid>.stat-card:last-child:nth-child(3n+1){grid-column:1/-1!im
 <div id="app"></div>
 
 <script>
-const APP_BUILD='9.9.90';
+const APP_BUILD='9.9.92';
 /* ============ Backend config (Google Apps Script Web App URL) ============ */
 /* ============ Firebase (main data) + Apps Script (email only) config ============ */
 const DEFAULT_FIREBASE_CONFIG='{\"apiKey\":\"AIzaSyCY89nm41X9tADB5KSK8m6o5nl3nqVXr-g\",\"authDomain\":\"sheetaltrack.firebaseapp.com\",\"projectId\":\"sheetaltrack\",\"storageBucket\":\"sheetaltrack.firebasestorage.app\",\"messagingSenderId\":\"919097584832\",\"appId\":\"1:919097584832:web:54b380b1042a9e4ced5125\"}';
@@ -562,26 +562,39 @@ function periodRange(k,from,to){
   return [s,e,l];
 }
 const CALL_SKIP=['(Sheet se import)','(AMC match)',''];
+const MON3=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+/* v9.9.92: sheet remark me likhi tarikh (jaise "OWN CB 24/DEC") = call ki asli tarikh. Sync ka time nahi. */
+function remDateTs(str){
+  const t=String(str||''), now=new Date(), mk=(d,m,y)=>{ d=+d; m=+m; if(!(d>=1&&d<=31&&m>=0&&m<=11)) return null; let yy=y?+y:now.getFullYear(); if(y&&yy<100) yy+=2000; let dt=new Date(yy,m,d,12,0,0); if(!y&&dt.getTime()>now.getTime()+864e5) dt=new Date(yy-1,m,d,12,0,0); return isNaN(dt)?null:dt.getTime(); };
+  let m=t.match(/\b(\d{1,2})\s*[\/\-\. ]\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b(?:\s*[\/\-\. ,]\s*(\d{2,4}))?/i);
+  if(m) return mk(m[1],MON3.indexOf(m[2].toLowerCase()),m[3]);
+  m=t.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
+  if(m) return mk(m[1],(+m[2])-1,m[3]);
+  return null;
+}
+function leadRemTs(l){ let best=null; (l.remarks||[]).forEach(r=>{ const v=remDateTs(r); if(v&&(!best||v>best)) best=v; }); return best; }
 function callStats(s,e){
   /* v9.9.89: ek lead ki ek din me ek hi call (app ya sheet) ginti hai; app wali call sheet wali par bhari. */
-  const by={}, row=(id,name)=>{ const k=id||('n:'+name); return by[k]||(by[k]={id:id||'',name:name||'?',calls:0,later:0,amc:0,app:0,sheet:0,dup:0,list:[]}); };
+  const by={}, row=(id,name)=>{ const k=id||('n:'+name); return by[k]||(by[k]={id:id||'',name:name||'?',calls:0,later:0,amc:0,app:0,sheet:0,dup:0,bulk:0,list:[]}); };
   const nameToId={}; (STATE.staff||[]).forEach(x=>{ nameToId[x.name]=x.id; });
   const dk=t=>{ const d=new Date(t); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }, seen=new Map();
-  const add=(rid,rname,t,out,l)=>{ const r=row(rid,rname), kind=out==='later'?'L':'C', key=(r.id||r.name)+'|'+l.id+'|'+dk(t)+'|'+kind, prev=seen.get(key);
+  const add=(rid,rname,t,out,l,st)=>{ const r=row(rid,rname), kind=out==='later'?'L':'C', key=(r.id||r.name)+'|'+l.id+'|'+dk(t)+'|'+kind, prev=seen.get(key);
     if(prev){ r.dup++; if(prev.out==='sheet'&&out!=='sheet'){ prev.out=out; prev.t=t; } return; }
-    const it={t,cust:l.customer||'',mob:l.mobile||'',out,lid:l.id}; seen.set(key,it); r.list.push(it); };
+    const it={t,st:st||t,cust:l.customer||'',mob:l.mobile||'',out,lid:l.id}; seen.set(key,it); r.list.push(it); };
   (STATE.leads||[]).forEach(l=>{
     const log=l.callLog||[];
-    log.forEach(c=>{ if(c&&c.t>=s&&c.t<e) add(c.byId||nameToId[c.by],c.by,c.t,c.out,l); });
+    let lastSh=0; log.forEach(c=>{ if(c&&c.out==='sheet'&&c.t>lastSh) lastSh=c.t; }); const rd=lastSh?leadRemTs(l):null;
+    log.forEach(c=>{ if(!c) return; let t=c.t; if(c.out==='sheet'&&c.t===lastSh&&rd&&rd<c.t&&c.t-rd<45*864e5&&dk(rd)!==dk(c.t)) t=rd; if(t>=s&&t<e) add(c.byId||nameToId[c.by],c.by,t,c.out,l,c.st||c.t); });
     if(!log.length&&l.called&&l.calledAt>=s&&l.calledAt<e&&CALL_SKIP.indexOf(l.calledBy||'')<0) add(l.calledByStaffId||nameToId[l.calledBy],l.calledBy,l.calledAt,'called',l);
     if(l.convertedAt>=s&&l.convertedAt<e&&!l.dismissed){ const r=row(l.calledByStaffId||l.assignedTo||nameToId[l.assignedName],l.calledBy&&CALL_SKIP.indexOf(l.calledBy)<0?l.calledBy:l.assignedName); r.amc++; }
   });
   const rows=Object.values(by).map(r=>{ const st=(STATE.staff||[]).find(x=>x.id===r.id); if(st) r.name=st.name; r.list.sort((a,b)=>b.t-a.t);
+    { const bk={}; r.list.forEach(x=>{ if(x.out==='sheet'){ const m=Math.floor((x.st||x.t)/60000); (bk[m]||(bk[m]=[])).push(x); } }); Object.keys(bk).forEach(m=>{ if(bk[m].length>25){ r.bulk+=bk[m].length; const set=new Set(bk[m]); r.list=r.list.filter(x=>!set.has(x)); } }); }
     r.list.forEach(x=>{ if(x.out==='later') r.later++; else { r.calls++; if(x.out==='sheet') r.sheet++; else r.app++; } }); r.tot=r.calls+r.later; return r; }).sort((a,b)=>b.tot-a.tot);
   const sm=k=>rows.reduce((x,r)=>x+r[k],0);
-  return {rows,calls:sm('calls'),later:sm('later'),amc:sm('amc'),app:sm('app'),sheet:sm('sheet'),dup:sm('dup')};
+  return {rows,calls:sm('calls'),later:sm('later'),amc:sm('amc'),app:sm('app'),sheet:sm('sheet'),dup:sm('dup'),bulk:sm('bulk')};
 }
-function syncStamp(){ const t=STATE.crSyncAt?new Date(STATE.crSyncAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}):''; return (t?'🔄 Aakhri sync: '+t:'🔄 Sync abhi nahi hua')+(STATE.crFail?' · ⚠️ '+STATE.crFail+' sheet load nahi hui':''); }
+function syncStamp(){ const t=STATE.crSyncAt?new Date(STATE.crSyncAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}):''; return (t?'🔄 Aakhri sync: '+t:'🔄 Sync abhi nahi hua')+(STATE.crFail?' · ⚠️ '+STATE.crFail+' sheet load nahi hui':'')+((STATE.crBulk&&Date.now()-STATE.crBulk.t<864e5)?' · ⚠️ '+STATE.crBulk.name+': '+STATE.crBulk.n+' remark ek saath badle (call me nahi ginta)':''); }
 function syncRowHtml(){ return `<div class="row-between" style="align-items:center;gap:8px;margin:0 0 8px;"><div class="item-sub" style="margin:0;">${syncStamp()}</div><button class="mini-btn" data-act="crsync" style="flex:none;">🔄 Sync</button></div>`; }
 function crDetail(x){ const l=(STATE.leads||[]).find(z=>z.id===x.lid); if(!l) return ''; const addr=[l.address1,l.address2,l.address3].filter(Boolean).join(', '); const rm=(l.remarks||[]).slice(-3); let c=null; try{ c=leadCust(l); }catch(e){}
   const bits=[]; if(l.resTel&&l.resTel!==l.mobile) bits.push('☎ '+esc(l.resTel)); if(l.product) bits.push(esc(l.product)); if(l.area) bits.push('📍 '+esc(l.area)); if(c) bits.push('<span class="pill pill-green" style="font-size:10px;">'+(c.type==='amc'?'AMC customer':'Customer')+'</span>');
@@ -595,8 +608,8 @@ function callReportHtml(linked){
   const opt=(k,t)=>`<option value="${k}" ${R===k?'selected':''}>${t}</option>`;
   return `<div class="card"><div class="row-between" style="align-items:center;gap:8px;"><div class="item-name">📞 Telecaller Call Report</div>${linked?'':`<select id="crPer" style="width:auto;padding:5px 8px;font-size:12px;">${opt('today','Aaj')}${opt('yesterday','Kal')}${opt('week','Pichhle 7 din')}${opt('month','Is mahine')}${opt('custom','Date se Date')}</select>`}</div>
     ${!linked&&R==='custom'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;"><input type="date" id="crFrom" value="${STATE.crFrom||''}"><input type="date" id="crTo" value="${STATE.crTo||''}"></div>`:''}
-    <div class="item-sub" style="margin-top:6px;">${esc(l)} · Total <b>${st.calls}</b> call <span style="opacity:.7;">(app ${st.app} · sheet ${st.sheet})</span> · <b>${st.later}</b> "baad mein" · <b>${st.amc}</b> AMC bani</div>
-    ${st.rows.length?st.rows.map(r=>{ const o=open===(r.id||r.name); return `<div class="row-between" data-act="crtoggle" data-id="${esc(r.id||r.name)}" style="cursor:pointer;padding:6px 0;border-top:1px solid var(--border);"><div class="item-sub" style="margin:0;"><b>${esc(r.name)}</b> ${o?'▾':'▸'}</div><div class="item-sub" style="margin:0;"><b>${r.calls}</b> call <span style="opacity:.7;">(app ${r.app} · sheet ${r.sheet})</span> · ${r.later} baad mein · ${r.amc} AMC</div></div>`+(o?`<div style="margin:2px 0 6px;padding:6px 10px;background:var(--bg);border-radius:10px;max-height:420px;overflow:auto;">${crDayLine(r.list)}${r.list.length?r.list.map(x=>`<div class="item-sub" style="margin:0;padding:2px 0;">${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.cust)} ${esc(x.mob)} <span class="pill ${x.out==='later'?'pill-amber':'pill-green'}" style="font-size:10px;">${x.out==='later'?'baad mein':x.out==='sheet'?'sheet remark':'call hui'}</span></div>${crDetail(x)}`).join(''):'<div class="item-sub">Is period mein call nahi.</div>'}</div>`:''); }).join(''):'<div class="item-sub" style="margin-top:8px;">Is period mein kisi telecaller ki call record nahi hui.</div>'}
+    <div class="item-sub" style="margin-top:6px;">${esc(l)} · Total <b>${st.calls}</b> call <span style="opacity:.7;">(app ${st.app} · sheet ${st.sheet})</span>${st.bulk?` <span style="color:#c0392b;">· ⚠️ ${st.bulk} sheet remark ek saath badle, ginti me nahi</span>`:''} · <b>${st.later}</b> "baad mein" · <b>${st.amc}</b> AMC bani</div>
+    ${st.rows.length?st.rows.map(r=>{ const o=open===(r.id||r.name); return `<div class="row-between" data-act="crtoggle" data-id="${esc(r.id||r.name)}" style="cursor:pointer;padding:6px 0;border-top:1px solid var(--border);"><div class="item-sub" style="margin:0;"><b>${esc(r.name)}</b> ${o?'▾':'▸'}</div><div class="item-sub" style="margin:0;"><b>${r.calls}</b> call <span style="opacity:.7;">(app ${r.app} · sheet ${r.sheet})</span>${r.bulk?` <span style="color:#c0392b;">· ⚠️ bulk ${r.bulk} ginti me nahi</span>`:''} · ${r.later} baad mein · ${r.amc} AMC</div></div>`+(o?`<div style="margin:2px 0 6px;padding:6px 10px;background:var(--bg);border-radius:10px;max-height:420px;overflow:auto;">${crDayLine(r.list)}${r.list.length?r.list.map(x=>`<div class="item-sub" style="margin:0;padding:2px 0;">${new Date(x.t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})} · ${esc(x.cust)} ${esc(x.mob)} <span class="pill ${x.out==='later'?'pill-amber':'pill-green'}" style="font-size:10px;">${x.out==='later'?'baad mein':x.out==='sheet'?'sheet remark':'call hui'}</span></div>${crDetail(x)}`).join(''):'<div class="item-sub">Is period mein call nahi.</div>'}</div>`:''); }).join(''):'<div class="item-sub" style="margin-top:8px;">Is period mein kisi telecaller ki call record nahi hui.</div>'}
     <details style="margin-top:6px;"><summary class="item-sub" style="cursor:pointer;">ℹ️ Ginti kaise hoti hai</summary><div class="item-sub" style="opacity:.7;margin-top:4px;">Ginti: app me dabaya "Call Ho Gayi" / "Baad mein call", aur telecaller ki sheet me kisi lead ka remark naya likhna ya badalna (ek lead ek baar me 1 call). Sheet wali ginti us waqt ki hoti hai jab app ne sheet padhi, call ke asli time ki nahi. Ek lead ki ek din me ek hi call ginti hai (baar-baar dabane ya sheet sync se dobara nahi judti). Purani import hui calls ginti me nahi.</div></details>
     ${linked?`<div class="item-sub" style="margin-top:8px;">${syncStamp()}</div>`:syncRowHtml()}</div>`;
 }
@@ -2341,7 +2354,7 @@ function rowsToLeads(rows, staffId, staffName, importedBy){
       dismissed:false, convertedJobId:null, importedBy, createdAt:Date.now(), rmB:1};
   });
 }
-let leadsUpdated=0, sheetCallsFound=0, rmBaselined=0;
+let leadsUpdated=0, sheetCallsFound=0, rmBaselined=0, SHEET_ADDED=[];
 function leadKey(l){ const m=(l.mobile||'').replace(/\D/g,'')||(l.resTel||'').replace(/\D/g,''); return l.assignedTo+'|'+(m||('n:'+(l.customer||'').trim().toLowerCase()))+'|'+(l.purchaseDate||''); }
 /* v4.4: jo lead pehle se app mein hai use skip karne ki jagah update karte hain —
    sheet ka TRUE checkbox aur purane call notes purani (v4.3 se pehle import hui) leads mein bhi aa jayenge. */
@@ -2357,7 +2370,7 @@ function dedupeLeads(newLeads){
       const cur=ex.remarks||[], add=(l.remarks||[]).filter(r=>!cur.includes(r));
       if(add.length){ ex.updAt=Date.now(); ex.remarks=cur.concat(add); if(!(l.preDone&&ex.preDone&&ex.calledBy==='(Sheet se import)')) leadsUpdated++;
         /* v9.9.27: sheet me remark badla/naya likha = telecaller ne call ki (ek lead ek sync me max 1 call). Pehli baar dekhi gayi lead (rmB nahi) sirf baseline banti hai. */
-        if(ex.rmB){ const td0=new Date().setHours(0,0,0,0); if(!(ex.callLog||[]).some(x=>x&&x.out!=='later'&&x.t>=td0)){ ex.callLog=(ex.callLog||[]).concat({t:Date.now(),by:ex.assignedName||'',byId:ex.assignedTo||'',out:'sheet'}); sheetCallsFound++; } } }
+        if(ex.rmB){ const td0=new Date().setHours(0,0,0,0); if(!(ex.callLog||[]).some(x=>x&&x.out!=='later'&&x.t>=td0)){ { const nowT=Date.now(); let rt=null; add.forEach(r=>{ const v=remDateTs(r); if(v&&v<=nowT&&nowT-v<45*864e5&&(!rt||v>rt)) rt=v; }); ex.callLog=(ex.callLog||[]).concat({t:rt||nowT,st:nowT,by:ex.assignedName||'',byId:ex.assignedTo||'',out:'sheet'}); } sheetCallsFound++; SHEET_ADDED.push(ex); } } }
       if(!ex.rmB){ ex.rmB=1; ex.updAt=ex.updAt||Date.now(); rmBaselined++; }
       return false;
     }
@@ -2393,7 +2406,7 @@ async function importLeadsFromSheet(staffId,silent,quiet){
   const staff=STATE.staff.find(x=>x.id===staffId); const links=(staff&&staff.sheetUrls)||[];
   if(!staff||!links.length){ showToast('Pehle is telecaller ka Google Sheet link set karein'); return; }
   if(!silent) showToast('Sheet(s) se data laaya ja raha hai…');
-  let totalFresh=0, totalAll=0; leadsUpdated=0; sheetCallsFound=0; rmBaselined=0; const failed=[], empty=[];
+  let totalFresh=0, totalAll=0; leadsUpdated=0; sheetCallsFound=0; rmBaselined=0; SHEET_ADDED=[]; const failed=[], empty=[];
   for(const lk of links){
     const nm=lk.label||lk.url.slice(0,30);
     try{
@@ -2406,6 +2419,8 @@ async function importLeadsFromSheet(staffId,silent,quiet){
       STATE.leads=(STATE.leads||[]).concat(fresh); totalFresh+=fresh.length; totalAll+=all.length;
     }catch(e){ console.error('sheet fetch',lk,e); failed.push(nm); }
   }
+  if(SHEET_ADDED.length>25){ const n=SHEET_ADDED.length; SHEET_ADDED.forEach(ex=>{ const cl=ex.callLog||[]; for(let i=cl.length-1;i>=0;i--){ if(cl[i]&&cl[i].out==='sheet'){ cl.splice(i,1); break; } } }); sheetCallsFound=Math.max(0,sheetCallsFound-n); STATE.crBulk={n,t:Date.now(),name:staff.name}; if(!silent) showToast('⚠️ '+staff.name+' ki sheet me ek saath '+n+' remark badle — bulk update maan kar call me nahi ginta'); }
+  SHEET_ADDED=[];
   if(totalFresh||leadsUpdated||sheetCallsFound||rmBaselined) await saveKey(SKEY.LEADS, STATE.leads);
   if(quiet){ if(totalFresh||leadsUpdated||sheetCallsFound) bgRender(); return {fresh:totalFresh,calls:sheetCallsFound,failed:failed.length}; }
   render();
